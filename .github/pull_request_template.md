@@ -1,6 +1,6 @@
 # 改了什么
 
-<!-- 一段话说清：改了哪个角色 / 哪条协议 / 哪条校验 -->
+<!-- 一段话说清：改了哪个 skill / 哪个角色 / 哪条协议 / 哪条校验 -->
 
 ## 为什么
 
@@ -8,14 +8,14 @@
 
 ## 影响面
 
-<!-- 是否改动已有角色 id 或 aliases（会影响召唤路由）；是否需要迁移用户自定义条目 -->
+<!-- 是否新增或删除 skill；是否改动已有角色 id 或 aliases（会影响召唤路由）；是否需要迁移用户自定义条目 -->
 
 ## 自检
 
-- [ ] `pnpm lint` 通过（Prettier、markdownlint、roles.json 字段校验）
-- [ ] 新增/删除角色已同步 `README.md` 的角色表？若暂无角色表，已在 PR 说明中列出
-- [ ] `description` 仍说明「什么时候用」与边界；改了触发词已在上面单列
-- [ ] `roles.json` 里的自定义条目 `source` 标为 `custom`
+- [ ] `pnpm lint`、`pnpm test` 通过
+- [ ] 新增 skill 已放进 `skills/<name>/`，目录名与 `SKILL.md` 的 `name` 一致，并在根 `README.md` 的技能表登记
+- [ ] `description` 说清「什么时候用」与能做/不能做的边界
+- [ ] 修改了某个 skill 的数据文件时，已运行对应校验，并确认自定义条目的 `source`/`enabled` 等字段符合约定
 - [ ] 没有使用 `--no-verify`、没有对 `main` 强推
 
 ## 关联

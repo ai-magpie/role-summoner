@@ -1,89 +1,104 @@
-# 角色召唤师 · role-summoner
+# role-summoner skills
 
-把「用一个专家视角看这件事」变成可调用的资产。
+可复用的 AI Agent Skills 集合。每个 skill 是一个自包含目录，入口是 `SKILL.md`；`README.md` 给人看。所有 skill 放在 `skills/` 下，方便以后继续增加新技能。
 
-AI 默认视角是单一的：写完代码让它自查，它往往只会点头。这个 skill 提供一张**角色库**（`roles.json`）和三个动作——**创建角色、管理角色、召唤角色**——让 AI 在需要时按指定立场和判据做事，而不是用通用口吻给意见。
+## 技能
 
-角色不是人设，是四样东西：**立场（做什么）、边界（不做什么）、判据（按什么判）、输出（怎么给结论）**。所以卡片里最重要的字段是 `ignore` 和 `checks`。
+| Skill                                           | 说明                                                                   |
+| ----------------------------------------------- | ---------------------------------------------------------------------- |
+| [role-summoner](skills/role-summoner/README.md) | 创建、管理并召唤专家角色：代码审查、测试、安全、架构、产品、文档等视角 |
+
+## 目录结构
+
+```text
+.
+├── skills/                    # skill 文档目录，每个子目录是一个独立 skill
+│   └── role-summoner/
+│       ├── SKILL.md           # 给 agent 的入口（必须）
+│       ├── README.md          # 给人看的说明
+│       ├── roles.json         # 该 skill 自己的数据和资源
+│       └── scripts/
+├── scripts/                   # 仓库级校验与脚手架工具
+├── templates/skill/           # 新 skill 模板
+└── tests/                     # 校验器回归测试
+```
+
+- 目录名必须与 `SKILL.md` frontmatter 的 `name` 一致。
+- `SKILL.md` 是唯一必须的 skill 入口；`README.md`、`scripts/`、`references/`、`assets/` 按需添加。
+- 规范依据：[Agent Skills specification](https://agentskills.io/specification)。
 
 ## 安装
 
+本仓库以目录式 skill 分发：真正带 `SKILL.md` 的是 `skills/<name>/`。安装时把具体的 `skills/<name>/` 作为技能根的直接子目录链接或复制进去；不要把仓库根当作 skill 目录（它下面没有 `SKILL.md`）。
+
+常见技能目录：
+
+| 宿主        | 用户级                                  | 项目级                              |
+| ----------- | --------------------------------------- | ----------------------------------- |
+| DSH         | `~/.agents/skills/` 或 `~/.dsh/skills/` | `.agents/skills/` 或 `.dsh/skills/` |
+| Claude Code | `~/.claude/skills/`                     | `.claude/skills/`                   |
+
+DSH 还会扫描技能根下的平铺 `<name>.md`，但本仓库不使用这种形式。不同宿主的具体扫描规则以各自文档为准。
+
+示例（DSH）：
+
 ```bash
-# 全局（所有项目可用）
-git clone https://github.com/ai-magpie/role-summoner.git ~/.agents/skills/role-summoner
+git clone https://github.com/ai-magpie/role-summoner.git ~/ai-magpie/role-summoner
 
-# 或项目级
-git clone https://github.com/ai-magpie/role-summoner.git .agents/skills/role-summoner
+# 用户级
+mkdir -p ~/.agents/skills
+ln -s ~/ai-magpie/role-summoner/skills/role-summoner ~/.agents/skills/role-summoner
+
+# 项目级（在目标项目根目录执行）
+mkdir -p .agents/skills
+ln -s "$HOME/ai-magpie/role-summoner/skills/role-summoner" .agents/skills/role-summoner
 ```
 
-装好后 `SKILL.md` 的 `name` 必须与目录名一致（都是 `role-summoner`），否则加载不生效。
+Claude Code 把上例的目标目录换成 `~/.claude/skills/` 或 `.claude/skills/`。Windows 可用目录联接或直接复制 skill 目录。
 
-## 用法
-
-召唤单个角色：
-
-```text
-召唤 code-reviewer 审查这次改动
-让测试工程师看看这段逻辑的边界
-用架构师的视角评一下这个模块划分
-```
-
-召唤多个角色（关注点要正交，否则一个就够）：
-
-```text
-召唤 code-reviewer 和 security-auditor 并行审这个 PR
-```
-
-创建新角色：
-
-```text
-创建一个「DBA」角色：只用索引和查询计划说话，不看业务逻辑
-```
-
-管理：
-
-```text
-列出所有角色
-看下 devil-advocate 的完整卡片
-停用 tech-writer
-```
-
-## roles.json 字段
-
-| 字段      | 必填 | 说明                   |
-| --------- | ---- | ---------------------- |
-| `id`      | ✅   | 小写连字符，唯一       |
-| `name`    | ✅   | 中文显示名             |
-| `aliases` |      | 召唤时可用别名         |
-| `stance`  | ✅   | 一句话立场，≤ 40 字    |
-| `focus`   | ✅   | 关注点，≤ 5 条         |
-| `ignore`  | ✅   | 明确不看什么，≤ 5 条   |
-| `checks`  | ✅   | 硬判据，≤ 5 条         |
-| `output`  | ✅   | 要求输出哪几项，≤ 4 项 |
-| `refs`    |      | 可借用的其他 skill     |
-| `source`  | ✅   | `builtin` 或 `custom`  |
-| `enabled` | ✅   | 停用置 `false`，不删   |
-
-输出统一为 `verdict` + `findings[{severity, where, evidence, fix}]` + `unverified`，这样多角色的结论才能合并去重。
-
-## 自定义与升级
-
-`roles.json` 就在 skill 目录里，直接改就是你的角色库。自定义条目把 `source` 标成 `custom`。
-
-`git pull` 升级会更新 `roles.json` 里的内置条目，**可能覆盖你的修改**。两个办法：把自定义条目单独记一份备份，或者 fork 本仓库当自己的角色库。v1 先这样，够用。
-
-## 验收标准
-
-别只看文档。拿手头一段真实代码召唤一次 `code-reviewer`——**如果输出和普通回答没有区别，说明角色卡写废了**，回去加强 `ignore` 和 `checks`。这是这个 skill 唯一的验收方式。
-
-## 开发
+## 新增 skill
 
 ```bash
 pnpm install
-pnpm lint   # Prettier + markdownlint + roles.json 字段校验
+pnpm new:skill my-skill -d "当用户需要……时使用。" -t "我的技能"
 ```
 
-提交走 commitlint 约定式格式，钩子由 husky 管理；校验逻辑在 `scripts/validate-roles.mjs`。
+脚本会从 [templates/skill](templates/skill) 创建 `skills/my-skill/`，并把 `name`、`description` 和可选的 `title` 写入 `SKILL.md`。省略 `-t` 时会从 `name` 生成可读标题。之后：
+
+1. 编辑 `skills/my-skill/SKILL.md`，写清工作流、约束和验证方式。
+2. 编辑同目录的 `README.md`，补充用法和安装说明。
+3. 在根 README 的技能表里登记。
+4. 运行 `pnpm lint` 和 `pnpm test`。
+
+一个 skill 的最小约定：
+
+```text
+skills/<name>/
+├── SKILL.md      # 必须；frontmatter 必填 name 和 description
+├── README.md     # 推荐；给人看的说明
+└── ...           # 按需添加 scripts/、references/、assets/
+```
+
+`SKILL.md` 的 frontmatter 至少包含 `name` 和 `description`；DSH 还支持 `whenToUse`、`disable-model-invocation` 等可选字段，Claude Code 也有自己的扩展字段，跨宿主分发时只依赖 `name` 和 `description` 最稳妥。`name` 用小写 kebab-case，必须与父目录名一致；`description` 是触发 skill 的主要依据，写清“做什么”和“何时使用”。
+
+## 开发
+
+需要 Node.js >= 22 和 pnpm。
+
+```bash
+pnpm install
+pnpm lint   # Prettier + markdownlint + skill 结构 + role-summoner 角色库
+pnpm test   # 校验器回归测试
+```
+
+单独运行：
+
+```bash
+pnpm check:skills   # skills/*/SKILL.md 结构与命名
+pnpm check:roles    # skills/role-summoner/roles.json 字段约束
+```
+
+提交走 commitlint 约定式格式，Husky 负责本地钩子；CI 在 `.github/workflows/validate.yml`。
 
 ## License
 
