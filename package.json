@@ -1,0 +1,28 @@
+{
+  "name": "role-summoner",
+  "version": "0.1.0",
+  "private": true,
+  "description": "角色召唤师：创建、管理并召唤专家角色，为任务临时组装视角",
+  "license": "MIT",
+  "packageManager": "pnpm@12.21.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint:md": "markdownlint-cli2",
+    "lint:md:fix": "markdownlint-cli2 --fix",
+    "check:roles": "node scripts/validate-roles.mjs",
+    "lint": "pnpm format:check && pnpm lint:md && pnpm check:roles",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "@commitlint/cli": "21.3.0",
+    "@commitlint/config-conventional": "21.3.0",
+    "husky": "9.1.7",
+    "lint-staged": "17.7.0",
+    "markdownlint-cli2": "0.24.2",
+    "prettier": "3.10.3"
+  }
+}

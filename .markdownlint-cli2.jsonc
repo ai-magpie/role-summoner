@@ -1,0 +1,34 @@
+{
+  // 分工：排版归 Prettier，这里只查结构（标题层级、列表、围栏、链接）。
+  // 与 Prettier 冲突或与中文写作冲突的规则显式关闭，理由写在行内。
+  "globs": ["**/*.md"],
+  "ignores": ["node_modules/**", ".husky/**"],
+  "config": {
+    // 行长由表格和 Prettier 决定，中文段落没有硬折行约定
+    "MD013": false,
+    // 允许内联 HTML（图标、徽章等）
+    "MD033": false,
+    // 文档用「**召唤只读**：」这类加粗短句作小标题，这是刻意写法
+    "MD036": false,
+    // 不同章节下允许同名标题（如多个「降级」）
+    "MD024": {
+      "siblings_only": true,
+    },
+    "MD007": {
+      "indent": 2,
+    },
+    // 代码围栏统一带语言标记，由 MD040 保证；风格固定为反引号围栏
+    "MD046": {
+      "style": "fenced",
+    },
+    "MD048": {
+      "style": "backtick",
+    },
+    "MD049": {
+      "style": "asterisk",
+    },
+    "MD050": {
+      "style": "asterisk",
+    },
+  },
+}

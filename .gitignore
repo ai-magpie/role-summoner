@@ -1,0 +1,22 @@
+# 依赖
+node_modules/
+
+# husky 运行时（v9 自己会生成 .husky/_/.gitignore，这里再兜一层）
+.husky/_
+
+# 系统与编辑器
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# 本地环境与密钥
+.env
+.env.*
+!.env.example
+
+# 日志与构建产物
+*.log
+coverage/
+dist/

@@ -22,7 +22,7 @@ git clone https://github.com/ai-magpie/role-summoner.git .agents/skills/role-sum
 
 召唤单个角色：
 
-```
+```text
 召唤 code-reviewer 审查这次改动
 让测试工程师看看这段逻辑的边界
 用架构师的视角评一下这个模块划分
@@ -30,19 +30,19 @@ git clone https://github.com/ai-magpie/role-summoner.git .agents/skills/role-sum
 
 召唤多个角色（关注点要正交，否则一个就够）：
 
-```
+```text
 召唤 code-reviewer 和 security-auditor 并行审这个 PR
 ```
 
 创建新角色：
 
-```
+```text
 创建一个「DBA」角色：只用索引和查询计划说话，不看业务逻辑
 ```
 
 管理：
 
-```
+```text
 列出所有角色
 看下 devil-advocate 的完整卡片
 停用 tech-writer
@@ -50,19 +50,19 @@ git clone https://github.com/ai-magpie/role-summoner.git .agents/skills/role-sum
 
 ## roles.json 字段
 
-| 字段 | 必填 | 说明 |
-|---|---|---|
-| `id` | ✅ | 小写连字符，唯一 |
-| `name` | ✅ | 中文显示名 |
-| `aliases` | | 召唤时可用别名 |
-| `stance` | ✅ | 一句话立场，≤ 40 字 |
-| `focus` | ✅ | 关注点，≤ 5 条 |
-| `ignore` | ✅ | 明确不看什么，≤ 5 条 |
-| `checks` | ✅ | 硬判据，≤ 5 条 |
-| `output` | ✅ | 要求输出哪几项，≤ 4 项 |
-| `refs` | | 可借用的其他 skill |
-| `source` | ✅ | `builtin` 或 `custom` |
-| `enabled` | ✅ | 停用置 `false`，不删 |
+| 字段      | 必填 | 说明                   |
+| --------- | ---- | ---------------------- |
+| `id`      | ✅   | 小写连字符，唯一       |
+| `name`    | ✅   | 中文显示名             |
+| `aliases` |      | 召唤时可用别名         |
+| `stance`  | ✅   | 一句话立场，≤ 40 字    |
+| `focus`   | ✅   | 关注点，≤ 5 条         |
+| `ignore`  | ✅   | 明确不看什么，≤ 5 条   |
+| `checks`  | ✅   | 硬判据，≤ 5 条         |
+| `output`  | ✅   | 要求输出哪几项，≤ 4 项 |
+| `refs`    |      | 可借用的其他 skill     |
+| `source`  | ✅   | `builtin` 或 `custom`  |
+| `enabled` | ✅   | 停用置 `false`，不删   |
 
 输出统一为 `verdict` + `findings[{severity, where, evidence, fix}]` + `unverified`，这样多角色的结论才能合并去重。
 
@@ -75,6 +75,15 @@ git clone https://github.com/ai-magpie/role-summoner.git .agents/skills/role-sum
 ## 验收标准
 
 别只看文档。拿手头一段真实代码召唤一次 `code-reviewer`——**如果输出和普通回答没有区别，说明角色卡写废了**，回去加强 `ignore` 和 `checks`。这是这个 skill 唯一的验收方式。
+
+## 开发
+
+```bash
+pnpm install
+pnpm lint   # Prettier + markdownlint + roles.json 字段校验
+```
+
+提交走 commitlint 约定式格式，钩子由 husky 管理；校验逻辑在 `scripts/validate-roles.mjs`。
 
 ## License
 
