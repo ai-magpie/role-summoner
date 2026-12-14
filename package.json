@@ -2,7 +2,7 @@
   "name": "role-summoner",
   "version": "0.1.0",
   "private": true,
-  "description": "角色召唤师：创建、管理并召唤专家角色，为任务临时组装视角",
+  "description": "可复用的 AI Agent Skills 集合（当前包含 role-summoner）",
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "engines": {
@@ -13,8 +13,11 @@
     "format:check": "prettier --check .",
     "lint:md": "markdownlint-cli2",
     "lint:md:fix": "markdownlint-cli2 --fix",
-    "check:roles": "node scripts/validate-roles.mjs",
-    "lint": "pnpm format:check && pnpm lint:md && pnpm check:roles",
+    "check:skills": "node scripts/validate-skills.mjs",
+    "check:roles": "node skills/role-summoner/scripts/validate-roles.mjs",
+    "test": "node --test tests",
+    "new:skill": "node scripts/new-skill.mjs",
+    "lint": "pnpm format:check && pnpm lint:md && pnpm check:skills && pnpm check:roles",
     "prepare": "husky"
   },
   "devDependencies": {
@@ -23,6 +26,7 @@
     "husky": "9.1.7",
     "lint-staged": "17.7.0",
     "markdownlint-cli2": "0.24.2",
-    "prettier": "3.10.3"
+    "prettier": "3.10.3",
+    "yaml": "2.9.1"
   }
 }

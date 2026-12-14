@@ -5,6 +5,7 @@
 export default {
   '*.md': ['prettier --write', 'markdownlint-cli2 --fix'],
   '*.{json,jsonc,mjs,cjs,js,yml,yaml}': ['prettier --write'],
-  'roles.json': ['node scripts/validate-roles.mjs'],
+  'skills/*/SKILL.md': ['node scripts/validate-skills.mjs'],
+  'skills/role-summoner/roles.json': ['node skills/role-summoner/scripts/validate-roles.mjs'],
   '*.sh': ['bash -n'],
 };

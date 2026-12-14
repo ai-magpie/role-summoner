@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   validate:
-    name: 角色库与技能结构
+    name: 技能结构与角色库
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -24,8 +24,12 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Skill 结构校验
+        run: pnpm check:skills
       - name: 角色库字段校验
         run: pnpm check:roles
+      - name: 校验器测试
+        run: pnpm test
       - name: Prettier
         run: pnpm format:check
       - name: Markdown 结构
