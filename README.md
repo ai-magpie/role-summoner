@@ -111,6 +111,28 @@ pnpm test   # 校验器回归测试
 pnpm check:skills   # skills/*/SKILL.md 结构与命名
 ```
 
+## 分支与合并
+
+`main` 受仓库规则集 `main-protection` 保护：不能直接 push、强推或删除，改动必须走 PR，且以下检查通过后才能合并（0 人审批，可自行合并）：
+
+- `技能结构与格式 (Node 24)`
+- `技能结构与格式 (Node 26)`
+- `提交信息`
+
+```bash
+git switch -c feat/your-change
+pnpm lint && pnpm test
+git add -A && git commit -m "…"
+git push -u origin feat/your-change
+gh pr create --fill
+gh pr checks --watch
+gh pr merge --squash --delete-branch
+git switch main && git pull
+```
+
+- 检查来自 `.github/workflows/validate.yml`；改工作流名或作业名时要同步规则集，否则 PR 永远等不到这个检查。
+- 规则集没有 bypass actor，管理员也必须走 PR；紧急修复同样如此。
+
 ## 行为评测
 
 [tests/scenarios.md](tests/scenarios.md) 是人工/定期的行为评测场景，覆盖负触发、角色编译、角色组、缺材料和降级。它不进入 CI；按文件中的步骤在干净会话中运行，并用 `Pass` / `Partial` / `Fail` 记录结果。

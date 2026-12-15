@@ -1,0 +1,62 @@
+# Dependabot：每月检查 GitHub Actions 与 npm 依赖，有更新自动提 PR。
+# 分组只覆盖 minor/patch；major 单独成 PR，方便逐个人工判断破坏性变更。
+version: 2
+updates:
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    schedule:
+      interval: 'monthly'
+    # 仓库已有 dependencies 标签（2026-12 核实），统一打标便于筛选。
+    labels:
+      - 'dependencies'
+    commit-message:
+      prefix: 'ci'
+      include: 'scope'
+    open-pull-requests-limit: 5
+    groups:
+      actions:
+        patterns:
+          - '*'
+        update-types:
+          - 'minor'
+          - 'patch'
+
+  - package-ecosystem: 'npm'
+    directory: '/'
+    schedule:
+      interval: 'monthly'
+    # 仓库已有 dependencies 标签（2026-12 核实），统一打标便于筛选。
+    labels:
+      - 'dependencies'
+    commit-message:
+      prefix: 'chore'
+      include: 'scope'
+    open-pull-requests-limit: 5
+    # 工具链大版本一律人工评估后再放开：
+    # - @commitlint/* 与 husky、lint-staged 是提交钩子链，major 可能改配置格式
+    # - prettier 与 markdownlint-cli2 的 major 可能改变格式判定，需确认检查仍稳定
+    # 删除某个 ignore 条目即可恢复该依赖的大版本 PR。
+    # 提醒：新增 devDependency 时，同步评估是否要加入下面的 major ignore，
+    # 否则新依赖会直接收到 major 升级 PR，绕过本节的人工评估策略。
+    ignore:
+      - dependency-name: '@commitlint/cli'
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@commitlint/config-conventional'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'husky'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'lint-staged'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'markdownlint-cli2'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'prettier'
+        update-types: ['version-update:semver-major']
+      - dependency-name: 'yaml'
+        update-types: ['version-update:semver-major']
+    groups:
+      npm:
+        patterns:
+          - '*'
+        update-types:
+          - 'minor'
+          - 'patch'
