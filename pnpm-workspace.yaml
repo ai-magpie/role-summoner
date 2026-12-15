@@ -1,2 +1,4 @@
+# pnpm 12 内置 24 小时发布冷却（默认非严格模式）。prettier 3.10.3 发布未满 24 小时时，
+# 由 pnpm 记录在此，使冻结锁文件的安装能通过校验；不要手动删除。
 minimumReleaseAgeExclude:
   - prettier@3.10.3

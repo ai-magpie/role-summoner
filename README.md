@@ -4,9 +4,11 @@
 
 ## 技能
 
-| Skill                                           | 说明                                                                   |
-| ----------------------------------------------- | ---------------------------------------------------------------------- |
-| [role-summoner](skills/role-summoner/README.md) | 创建、管理并召唤专家角色：代码审查、测试、安全、架构、产品、文档等视角 |
+| Skill                                           | 说明                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| [role-summoner](skills/role-summoner/README.md) | 根据任务现场编译并召唤专用角色 agent，支持单角色与角色组协同；不依赖预设角色库 |
+
+role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓库根的 `presets/` 是可选参考库，不参与召唤。
 
 ## 目录结构
 
@@ -16,11 +18,20 @@
 │   └── role-summoner/
 │       ├── SKILL.md           # 给 agent 的入口（必须）
 │       ├── README.md          # 给人看的说明
-│       ├── roles.json         # 该 skill 自己的数据和资源
-│       └── scripts/
-├── scripts/                   # 仓库级校验与脚手架工具
-├── templates/skill/           # 新 skill 模板
-└── tests/                     # 校验器回归测试
+│       └── references/        # 角色规格模板与场景示例（按需读取）
+├── presets/                   # 可选参考库；召唤不读取
+│   ├── README.md
+│   ├── roles.md
+│   ├── people.md
+│   ├── methods.md
+│   ├── deliverables.md
+│   ├── rubrics.md
+│   ├── patterns.md
+│   ├── domains.md
+│   ├── evidence.md
+│   └── cases.md
+├── scripts/                   # 仓库级校验工具
+└── tests/                     # 校验器测试与行为评测场景
 ```
 
 - 目录名必须与 `SKILL.md` frontmatter 的 `name` 一致。
@@ -56,19 +67,22 @@ ln -s "$HOME/ai-magpie/role-summoner/skills/role-summoner" .agents/skills/role-s
 
 Claude Code 把上例的目标目录换成 `~/.claude/skills/` 或 `.claude/skills/`。Windows 可用目录联接或直接复制 skill 目录。
 
+## 参考库（可选）
+
+[presets/](presets/README.md) 提供角色、人物、方法、交付物、验收清单、任务模式、领域约束和证据来源等参考条目，只用于启发。它不参与召唤，也不是 skill 的依赖；安装 skill 不需要它。参考条目要按当前任务补齐完整 agent 规格，不要直接套用。
+
 ## 新增 skill
 
+不需要生成器，直接建目录即可；也可以复制现有 skill 目录再改。
+
 ```bash
-pnpm install
-pnpm new:skill my-skill -d "当用户需要……时使用。" -t "我的技能"
+mkdir -p skills/my-skill
 ```
 
-脚本会从 [templates/skill](templates/skill) 创建 `skills/my-skill/`，并把 `name`、`description` 和可选的 `title` 写入 `SKILL.md`。省略 `-t` 时会从 `name` 生成可读标题。之后：
-
-1. 编辑 `skills/my-skill/SKILL.md`，写清工作流、约束和验证方式。
-2. 编辑同目录的 `README.md`，补充用法和安装说明。
+1. 创建 `skills/my-skill/SKILL.md`：frontmatter 写 `name` 和 `description`，正文写清何时使用、工作流、约束和验证方式。
+2. 创建同目录的 `README.md`，补充用法、安装和验收；需要时再加 `references/`、`scripts/`、`assets/`。
 3. 在根 README 的技能表里登记。
-4. 运行 `pnpm lint` 和 `pnpm test`。
+4. 运行 `pnpm lint` 和 `pnpm test`；`pnpm check:skills` 会校验目录名、frontmatter 和 H1。
 
 一个 skill 的最小约定：
 
@@ -83,11 +97,11 @@ skills/<name>/
 
 ## 开发
 
-需要 Node.js >= 22 和 pnpm。
+需要 Node.js >= 24 和 pnpm（CI 覆盖 Node 24 与 26）。
 
 ```bash
 pnpm install
-pnpm lint   # Prettier + markdownlint + skill 结构 + role-summoner 角色库
+pnpm lint   # Prettier + markdownlint + skill 结构
 pnpm test   # 校验器回归测试
 ```
 
@@ -95,10 +109,19 @@ pnpm test   # 校验器回归测试
 
 ```bash
 pnpm check:skills   # skills/*/SKILL.md 结构与命名
-pnpm check:roles    # skills/role-summoner/roles.json 字段约束
 ```
 
+## 行为评测
+
+[tests/scenarios.md](tests/scenarios.md) 是人工/定期的行为评测场景，覆盖负触发、角色编译、角色组、缺材料和降级。它不进入 CI；按文件中的步骤在干净会话中运行，并用 `Pass` / `Partial` / `Fail` 记录结果。
+
 提交走 commitlint 约定式格式，Husky 负责本地钩子；CI 在 `.github/workflows/validate.yml`。
+
+提交模板 `.gitmessage` 不会自动生效，首次克隆后按需启用：
+
+```bash
+git config --local commit.template .gitmessage
+```
 
 ## License
 

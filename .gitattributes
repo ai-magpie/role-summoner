@@ -1,11 +1,8 @@
 # 默认按文本处理，仓库内统一 LF，避免 Windows 检出后整文件改动
 * text=auto eol=lf
 
-*.sh text eol=lf
-*.md text eol=lf
-*.json text eol=lf
-*.yml text eol=lf
-*.yaml text eol=lf
+# 锁文件属于生成物，折叠 diff、减少 review 噪音
+pnpm-lock.yaml linguist-generated=true
 
 # 二进制
 *.png binary
@@ -13,3 +10,6 @@
 *.jpeg binary
 *.gif binary
 *.ico binary
+*.pdf binary
+*.woff2 binary
+*.zip binary

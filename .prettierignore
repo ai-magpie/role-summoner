@@ -1,3 +1,9 @@
 node_modules/
 .husky/_/
 pnpm-lock.yaml
+
+# 生成物与压缩产物；Prettier 3 会跟随 .gitignore，这里再兜一层
+coverage/
+dist/
+*.min.*
+CHANGELOG.md
