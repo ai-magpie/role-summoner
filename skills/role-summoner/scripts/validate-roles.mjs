@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 校验 role-summoner 的 roles.json 结构、命名与字段约束。
+ * 校验 role-summoner 的可选预设 roles.json 的结构、命名与字段约束。
  *
  * 用法：node scripts/validate-roles.mjs [roles.json]
  * 退出码：0 全部通过 / 1 有不合规项

@@ -4,9 +4,11 @@
 
 ## 技能
 
-| Skill                                           | 说明                                                                   |
-| ----------------------------------------------- | ---------------------------------------------------------------------- |
-| [role-summoner](skills/role-summoner/README.md) | 创建、管理并召唤专家角色：代码审查、测试、安全、架构、产品、文档等视角 |
+| Skill                                           | 说明                                                                           |
+| ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| [role-summoner](skills/role-summoner/README.md) | 根据任务现场编译并召唤专用角色 agent，支持单角色与角色组协同；不依赖预设角色库 |
+
+role-summoner 不依赖预设角色库：每个角色在任务现场编译。`roles.json` 只是可选的预设种子，不参与召唤。
 
 ## 目录结构
 
@@ -16,8 +18,9 @@
 │   └── role-summoner/
 │       ├── SKILL.md           # 给 agent 的入口（必须）
 │       ├── README.md          # 给人看的说明
-│       ├── roles.json         # 该 skill 自己的数据和资源
-│       └── scripts/
+│       ├── references/        # 角色规格模板与场景示例（按需读取）
+│       ├── roles.json         # 可选：预设角色卡
+│       └── scripts/           # 可选：预设校验脚本
 ├── scripts/                   # 仓库级校验与脚手架工具
 ├── templates/skill/           # 新 skill 模板
 └── tests/                     # 校验器回归测试
@@ -87,7 +90,7 @@ skills/<name>/
 
 ```bash
 pnpm install
-pnpm lint   # Prettier + markdownlint + skill 结构 + role-summoner 角色库
+pnpm lint   # Prettier + markdownlint + skill 结构 + 可选预设校验
 pnpm test   # 校验器回归测试
 ```
 
@@ -95,7 +98,7 @@ pnpm test   # 校验器回归测试
 
 ```bash
 pnpm check:skills   # skills/*/SKILL.md 结构与命名
-pnpm check:roles    # skills/role-summoner/roles.json 字段约束
+pnpm check:roles    # 可选预设 roles.json 的字段约束
 ```
 
 提交走 commitlint 约定式格式，Husky 负责本地钩子；CI 在 `.github/workflows/validate.yml`。

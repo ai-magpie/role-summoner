@@ -30,6 +30,11 @@ test('commitlint 的 type 表与 .gitmessage 模板一致', async () => {
   assert.deepEqual([...fromConfig].sort(), [...fromTemplate].sort(), '两处 type 表不一致，改一处请同步另一处');
 });
 
+test('role-summoner 的入口指令不依赖预设角色库', () => {
+  const skill = readFileSync(join(ROOT, 'skills', 'role-summoner', 'SKILL.md'), 'utf8');
+  assert.doesNotMatch(skill, /roles\.json/, 'SKILL.md 不应要求读取 roles.json');
+});
+
 test('markdownlint 的斜体风格与 Prettier 输出一致', async () => {
   const formatted = await prettier.format('# Sample\n\nText *em* here.\n', { parser: 'markdown' });
   assert.equal(formatted, '# Sample\n\nText _em_ here.\n', 'Prettier 3 会把斜体规范成下划线');
