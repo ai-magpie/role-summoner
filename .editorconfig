@@ -9,13 +9,13 @@ indent_style = space
 indent_size = 2
 
 [*.md]
-# 行尾两个空格是 Markdown 的换行语法，不能自动删；长行交给表格与 Prettier
+# 行尾两个空格是 Markdown 的换行语法，不能自动删；
+# 行长不在这里约束（Prettier proseWrap=preserve，markdownlint MD013 关闭）
 trim_trailing_whitespace = false
 max_line_length = off
 
-[*.sh]
-indent_size = 2
-switch_case_indent = false
-
-[Makefile]
+[{Makefile,makefile,GNUmakefile,*.mk}]
+# make 的配方行必须以 tab 开头；tab 显示宽度固定为 4
 indent_style = tab
+indent_size = tab
+tab_width = 4

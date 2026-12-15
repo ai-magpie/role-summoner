@@ -83,7 +83,7 @@ skills/<name>/
 
 ## 开发
 
-需要 Node.js >= 22 和 pnpm。
+需要 Node.js >= 24 和 pnpm（CI 覆盖 Node 24 与 26）。
 
 ```bash
 pnpm install
@@ -99,6 +99,12 @@ pnpm check:roles    # skills/role-summoner/roles.json 字段约束
 ```
 
 提交走 commitlint 约定式格式，Husky 负责本地钩子；CI 在 `.github/workflows/validate.yml`。
+
+提交模板 `.gitmessage` 不会自动生效，首次克隆后按需启用：
+
+```bash
+git config --local commit.template .gitmessage
+```
 
 ## License
 

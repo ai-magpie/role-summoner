@@ -1,8 +1,11 @@
-# 提交信息模板（git config --local commit.template .gitmessage）
+# 提交信息模板（启用：git config --local commit.template .gitmessage）
 #
 # 标题格式：<type>(<scope>): <描述>
 #   type 取 feat / fix / docs / style / refactor / perf / test / build / ci / chore / revert
-#   描述不超过 72 字符，不用句号结尾，冒号为英文半角且后跟一个空格
+#   标题总长（含 type 与 scope）不超过 100 字符，描述不超过 72 字符
+#   不用句号结尾（英文句点与中文句号都会被 commitlint 拦下）
+#   冒号为英文半角且后跟一个空格
+#   正文每行不超过 100 字符（中文与长 URL 可能触发警告）
 #
 # 为什么改（不要复述 diff）：
 #

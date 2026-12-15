@@ -6,7 +6,7 @@
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=24"
   },
   "scripts": {
     "format": "prettier --write .",
@@ -15,7 +15,7 @@
     "lint:md:fix": "markdownlint-cli2 --fix",
     "check:skills": "node scripts/validate-skills.mjs",
     "check:roles": "node skills/role-summoner/scripts/validate-roles.mjs",
-    "test": "node --test tests",
+    "test": "node --test \"tests/**/*.test.mjs\"",
     "new:skill": "node scripts/new-skill.mjs",
     "lint": "pnpm format:check && pnpm lint:md && pnpm check:skills && pnpm check:roles",
     "prepare": "husky"
