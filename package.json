@@ -2,7 +2,7 @@
   "name": "role-summoner",
   "version": "0.1.0",
   "private": true,
-  "description": "角色召唤师（role-summoner）：通用的角色召唤 Agent Skill。根据用户的任务要求，自动挑选并召唤匹配的角色或角色组，按角色卡中的立场、判据与输出契约协同处理任务。",
+  "description": "角色召唤师（role-summoner）：通用的角色召唤 Agent Skill。根据用户的任务要求，自动创建并召唤匹配的角色或角色组，按明确的立场、判据与输出契约协同处理任务。",
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "engines": {
