@@ -14,6 +14,10 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓
 
 ```text
 .
+├── .agents/
+│   └── skills/role-summoner -> ../../skills/role-summoner  # 共享技能入口
+├── .claude/
+│   └── skills/role-summoner -> ../../.agents/skills/role-summoner  # Claude Code 桥接入口
 ├── skills/                    # skill 文档目录，每个子目录是一个独立 skill
 │   └── role-summoner/
 │       ├── SKILL.md           # 给 agent 的入口（必须）
@@ -34,6 +38,7 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓
 └── tests/                     # 校验器测试与行为评测场景
 ```
 
+- `.agents` 和 `.claude` 只放软链，内容源始终是 `skills/role-summoner/`。
 - 目录名必须与 `SKILL.md` frontmatter 的 `name` 一致。
 - `SKILL.md` 是唯一必须的 skill 入口；`README.md`、`scripts/`、`references/`、`assets/` 按需添加。
 - 规范依据：[Agent Skills specification](https://agentskills.io/specification)。
@@ -42,30 +47,37 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓
 
 本仓库以目录式 skill 分发：真正带 `SKILL.md` 的是 `skills/<name>/`。安装时把具体的 `skills/<name>/` 作为技能根的直接子目录链接或复制进去；不要把仓库根当作 skill 目录（它下面没有 `SKILL.md`）。
 
-常见技能目录：
+仓库已提交两个项目级入口，都指向唯一内容源 `skills/role-summoner/`，不是内容副本：
 
-| 宿主        | 用户级                                  | 项目级                              |
-| ----------- | --------------------------------------- | ----------------------------------- |
-| DSH         | `~/.agents/skills/` 或 `~/.dsh/skills/` | `.agents/skills/` 或 `.dsh/skills/` |
-| Claude Code | `~/.claude/skills/`                     | `.claude/skills/`                   |
+- `.agents/skills/role-summoner`：共享入口。DSH、当前 Codex、Cursor、GitHub Copilot CLI、Gemini CLI、OpenCode、Amp 等读取 `.agents/skills/` 的宿主可直接发现。
+- `.claude/skills/role-summoner`：Claude Code 的桥接入口，指向 `.agents` 中的同一份内容；Claude Code 当前不读取 `.agents`。
 
-DSH 还会扫描技能根下的平铺 `<name>.md`，但本仓库不使用这种形式。不同宿主的具体扫描规则以各自文档为准。
+DSH 同时读取 `.dsh/skills/` 和 `.agents/skills/`，本仓库统一用 `.agents`，不另建 `.dsh`；当前 Codex 的主路径也是 `.agents/skills/`，不另建 `.codex`（仅在需要兼容旧版 Codex 时自行链接）。DSH 还会扫描技能根下的平铺 `<name>.md`，但本仓库不使用这种形式。不同宿主的具体扫描规则以各自文档为准。
 
-示例（DSH）：
+| 宿主                          | 用户级                                                                  | 项目级                                                                |
+| ----------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| 读取 `.agents/skills/` 的宿主 | `~/.agents/skills/role-summoner`                                        | `.agents/skills/role-summoner`                                        |
+| Claude Code                   | `~/.claude/skills/role-summoner` → `../../.agents/skills/role-summoner` | `.claude/skills/role-summoner` → `../../.agents/skills/role-summoner` |
+
+个人级安装（所有项目可用；只使用共享入口的宿主时，可省略 `.claude` 那条）：
 
 ```bash
 git clone https://github.com/ai-magpie/role-summoner.git ~/ai-magpie/role-summoner
 
-# 用户级
-mkdir -p ~/.agents/skills
+mkdir -p ~/.agents/skills ~/.claude/skills
 ln -s ~/ai-magpie/role-summoner/skills/role-summoner ~/.agents/skills/role-summoner
-
-# 项目级（在目标项目根目录执行）
-mkdir -p .agents/skills
-ln -s "$HOME/ai-magpie/role-summoner/skills/role-summoner" .agents/skills/role-summoner
+ln -s ../../.agents/skills/role-summoner ~/.claude/skills/role-summoner
 ```
 
-Claude Code 把上例的目标目录换成 `~/.claude/skills/` 或 `.claude/skills/`。Windows 可用目录联接或直接复制 skill 目录。
+项目级安装（在目标项目根目录执行）：
+
+```bash
+mkdir -p .agents/skills .claude/skills
+ln -s "$HOME/ai-magpie/role-summoner/skills/role-summoner" .agents/skills/role-summoner
+ln -s ../../.agents/skills/role-summoner .claude/skills/role-summoner
+```
+
+Windows 若 Git 未启用符号链接，直接把 `skills/role-summoner/` 复制到目标宿主的技能目录（目录名保持 `role-summoner`）。
 
 ## 参考库（可选）
 
