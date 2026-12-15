@@ -2,7 +2,7 @@
   "name": "role-summoner",
   "version": "0.1.0",
   "private": true,
-  "description": "可复用的 AI Agent Skills 集合（当前包含 role-summoner）",
+  "description": "角色召唤师（role-summoner）：通过角色卡召唤专家角色的 Agent Skill，覆盖代码审查、测试、安全、架构、产品等视角，按明确立场与判据给出有证据的结论。",
   "license": "MIT",
   "packageManager": "pnpm@12.21.0",
   "engines": {
