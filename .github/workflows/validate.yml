@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   validate:
-    name: 技能结构与可选预设 (Node ${{ matrix.node }})
+    name: 技能结构与格式 (Node ${{ matrix.node }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -30,8 +30,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Skill 结构校验
         run: pnpm check:skills
-      - name: 可选预设字段校验
-        run: pnpm check:roles
       - name: 校验器测试
         run: pnpm test
       - name: Prettier

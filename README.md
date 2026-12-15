@@ -8,7 +8,7 @@
 | ----------------------------------------------- | ------------------------------------------------------------------------------ |
 | [role-summoner](skills/role-summoner/README.md) | 根据任务现场编译并召唤专用角色 agent，支持单角色与角色组协同；不依赖预设角色库 |
 
-role-summoner 不依赖预设角色库：每个角色在任务现场编译。`roles.json` 只是可选的预设种子，不参与召唤。
+role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓库根的 `presets/` 是可选参考库，不参与召唤。
 
 ## 目录结构
 
@@ -18,9 +18,18 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。`ro
 │   └── role-summoner/
 │       ├── SKILL.md           # 给 agent 的入口（必须）
 │       ├── README.md          # 给人看的说明
-│       ├── references/        # 角色规格模板与场景示例（按需读取）
-│       ├── roles.json         # 可选：预设角色卡
-│       └── scripts/           # 可选：预设校验脚本
+│       └── references/        # 角色规格模板与场景示例（按需读取）
+├── presets/                   # 可选参考库；召唤不读取
+│   ├── README.md
+│   ├── roles.md
+│   ├── people.md
+│   ├── methods.md
+│   ├── deliverables.md
+│   ├── rubrics.md
+│   ├── patterns.md
+│   ├── domains.md
+│   ├── evidence.md
+│   └── cases.md
 ├── scripts/                   # 仓库级校验与脚手架工具
 ├── templates/skill/           # 新 skill 模板
 └── tests/                     # 校验器回归测试
@@ -59,6 +68,10 @@ ln -s "$HOME/ai-magpie/role-summoner/skills/role-summoner" .agents/skills/role-s
 
 Claude Code 把上例的目标目录换成 `~/.claude/skills/` 或 `.claude/skills/`。Windows 可用目录联接或直接复制 skill 目录。
 
+## 参考库（可选）
+
+[presets/](presets/README.md) 提供角色、人物、方法、交付物、验收清单、任务模式、领域约束和证据来源等参考条目，只用于启发。它不参与召唤，也不是 skill 的依赖；安装 skill 不需要它。参考条目要按当前任务补齐完整 agent 规格，不要直接套用。
+
 ## 新增 skill
 
 ```bash
@@ -90,7 +103,7 @@ skills/<name>/
 
 ```bash
 pnpm install
-pnpm lint   # Prettier + markdownlint + skill 结构 + 可选预设校验
+pnpm lint   # Prettier + markdownlint + skill 结构
 pnpm test   # 校验器回归测试
 ```
 
@@ -98,7 +111,6 @@ pnpm test   # 校验器回归测试
 
 ```bash
 pnpm check:skills   # skills/*/SKILL.md 结构与命名
-pnpm check:roles    # 可选预设 roles.json 的字段约束
 ```
 
 提交走 commitlint 约定式格式，Husky 负责本地钩子；CI 在 `.github/workflows/validate.yml`。

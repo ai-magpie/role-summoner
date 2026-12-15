@@ -10,7 +10,6 @@ export default {
   '*.{json,jsonc,mjs,cjs,js,yml,yaml}': ['prettier --write'],
   '*.{mjs,cjs,js}': ['node --check'],
   'skills/*/SKILL.md': ['node scripts/validate-skills.mjs'],
-  'skills/role-summoner/roles.json': ['node skills/role-summoner/scripts/validate-roles.mjs'],
   '*.sh': ['bash -n'],
   // husky 钩子没有扩展名，*.sh 匹配不到，单独兜一层
   '.husky/*': ['bash -n'],

@@ -9,9 +9,8 @@
 - `SKILL.md`：给 agent 读取的入口（编译协议、质量门槛、输出契约）。
 - `references/agent-spec.md`：角色与角色组的规格模板、字段写法和子代理装配提示。
 - `references/scenarios.md`：产品文档、需求分析、代码审查、排障、角色组、数据分析等场景示例。
-- `roles.json`：可选的预设角色卡，召唤流程不读取。
-- `scripts/validate-roles.mjs`：校验可选预设。
 - `README.md`：本文件，给人阅读。
+- [presets/](../../presets/README.md)：仓库根的可选参考库，不属于本 skill，召唤不读取。
 
 ## 安装
 
@@ -50,15 +49,11 @@
 - 可以是单角色，也可以是由多个角色构成的角色组；角色组是本次执行计划，不存成固定团队。
 - 多角色时先写角色组计划：材料分配、顺序/并行、覆盖矩阵、合并与失败处理；无子代理时按顺序内联并标注“非独立结论”。
 - 角色规格只写本次需要的内容；不在 skill 里维护固定角色目录。
-- 预设是可选的复用起点，不是召唤的前提；没有预设也能完整工作。
+- 参考库和预设是可选起点，不是召唤的前提；没有它们也能完整工作。
 
-## 预设（可选）
+## 参考库（可选）
 
-`roles.json` 里是可选的预设角色卡，只有在用户明确要求复用某个预设时才参考；召唤流程不读取它。需要维护预设时，在仓库根改完运行：
-
-```bash
-node skills/role-summoner/scripts/validate-roles.mjs
-```
+仓库根的 [presets/](../../presets/README.md) 提供角色、人物、方法、交付物、验收清单、任务模式、领域约束和证据来源等参考条目。召唤流程不读取它，安装 skill 也不需要；参考条目要按当前任务补齐完整 agent 规格，不能直接照搬。
 
 ## 验收
 
@@ -71,11 +66,9 @@ node skills/role-summoner/scripts/validate-roles.mjs
 
 ```bash
 pnpm install
-pnpm lint   # Prettier + markdownlint + skill 结构 + 可选预设校验
+pnpm lint   # Prettier + markdownlint + skill 结构
 pnpm test   # 校验器回归测试
 ```
-
-`pnpm check:roles` 只校验可选的预设角色卡，不参与召唤。
 
 ## License
 

@@ -32,7 +32,7 @@ test('commitlint 的 type 表与 .gitmessage 模板一致', async () => {
 
 test('role-summoner 的入口指令不依赖预设角色库', () => {
   const skill = readFileSync(join(ROOT, 'skills', 'role-summoner', 'SKILL.md'), 'utf8');
-  assert.doesNotMatch(skill, /roles\.json/, 'SKILL.md 不应要求读取 roles.json');
+  assert.doesNotMatch(skill, /roles\.json/, 'SKILL.md 不应引用已移除的预设文件');
 });
 
 test('markdownlint 的斜体风格与 Prettier 输出一致', async () => {
