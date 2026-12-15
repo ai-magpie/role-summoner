@@ -31,7 +31,7 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓
 │   ├── evidence.md
 │   └── cases.md
 ├── scripts/                   # 仓库级校验工具
-└── tests/                     # 校验器回归测试
+└── tests/                     # 校验器测试与行为评测场景
 ```
 
 - 目录名必须与 `SKILL.md` frontmatter 的 `name` 一致。
@@ -110,6 +110,10 @@ pnpm test   # 校验器回归测试
 ```bash
 pnpm check:skills   # skills/*/SKILL.md 结构与命名
 ```
+
+## 行为评测
+
+[tests/scenarios.md](tests/scenarios.md) 是人工/定期的行为评测场景，覆盖负触发、角色编译、角色组、缺材料和降级。它不进入 CI；按文件中的步骤在干净会话中运行，并用 `Pass` / `Partial` / `Fail` 记录结果。
 
 提交走 commitlint 约定式格式，Husky 负责本地钩子；CI 在 `.github/workflows/validate.yml`。
 
