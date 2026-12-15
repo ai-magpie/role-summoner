@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -128,29 +128,4 @@ test('validate-skills: 直接传入单个 skill 目录只校验该 skill', () =>
 
     const result = run(VALIDATE_SKILLS, [join(skillsRoot, 'demo-skill')]);
     assert.equal(result.status, 0, result.stderr || result.stdout);
-  }));
-
-test('new-skill: 生成可以通过结构校验的新 skill', () =>
-  withTemp((dir) => {
-    mkdirSync(join(dir, 'scripts'), { recursive: true });
-    cpSync(join(ROOT, 'scripts', 'new-skill.mjs'), join(dir, 'scripts', 'new-skill.mjs'));
-    cpSync(join(ROOT, 'templates'), join(dir, 'templates'), { recursive: true });
-
-    const description = `当用户需要 demo 时使用，包含 '单引号' 和 "双引号"。`;
-    const result = run(join(dir, 'scripts', 'new-skill.mjs'), ['demo-skill', '-d', description, '-t', '演示技能']);
-    assert.equal(result.status, 0, result.stderr || result.stdout);
-
-    const skill = readFileSync(join(dir, 'skills', 'demo-skill', 'SKILL.md'), 'utf8');
-    assert.equal(skill.includes('{{'), false);
-    assert.match(skill, /^name: /m);
-    assert.match(skill, /^description: /m);
-    assert.match(skill, /^# 演示技能$/m);
-
-    const second = run(join(dir, 'scripts', 'new-skill.mjs'), ['another-skill', '-d', description]);
-    assert.equal(second.status, 0, second.stderr || second.stdout);
-    const secondSkill = readFileSync(join(dir, 'skills', 'another-skill', 'SKILL.md'), 'utf8');
-    assert.match(secondSkill, /^# Another Skill$/m);
-
-    const validation = run(VALIDATE_SKILLS, [join(dir, 'skills')]);
-    assert.equal(validation.status, 0, validation.stderr || validation.stdout);
   }));

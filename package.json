@@ -15,7 +15,6 @@
     "lint:md:fix": "markdownlint-cli2 --fix",
     "check:skills": "node scripts/validate-skills.mjs",
     "test": "node --test \"tests/**/*.test.mjs\"",
-    "new:skill": "node scripts/new-skill.mjs",
     "lint": "pnpm format:check && pnpm lint:md && pnpm check:skills",
     "prepare": "husky"
   },

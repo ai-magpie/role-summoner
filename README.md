@@ -30,8 +30,7 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓
 │   ├── domains.md
 │   ├── evidence.md
 │   └── cases.md
-├── scripts/                   # 仓库级校验与脚手架工具
-├── templates/skill/           # 新 skill 模板
+├── scripts/                   # 仓库级校验工具
 └── tests/                     # 校验器回归测试
 ```
 
@@ -74,17 +73,16 @@ Claude Code 把上例的目标目录换成 `~/.claude/skills/` 或 `.claude/skil
 
 ## 新增 skill
 
+不需要生成器，直接建目录即可；也可以复制现有 skill 目录再改。
+
 ```bash
-pnpm install
-pnpm new:skill my-skill -d "当用户需要……时使用。" -t "我的技能"
+mkdir -p skills/my-skill
 ```
 
-脚本会从 [templates/skill](templates/skill) 创建 `skills/my-skill/`，并把 `name`、`description` 和可选的 `title` 写入 `SKILL.md`。省略 `-t` 时会从 `name` 生成可读标题。之后：
-
-1. 编辑 `skills/my-skill/SKILL.md`，写清工作流、约束和验证方式。
-2. 编辑同目录的 `README.md`，补充用法和安装说明。
+1. 创建 `skills/my-skill/SKILL.md`：frontmatter 写 `name` 和 `description`，正文写清何时使用、工作流、约束和验证方式。
+2. 创建同目录的 `README.md`，补充用法、安装和验收；需要时再加 `references/`、`scripts/`、`assets/`。
 3. 在根 README 的技能表里登记。
-4. 运行 `pnpm lint` 和 `pnpm test`。
+4. 运行 `pnpm lint` 和 `pnpm test`；`pnpm check:skills` 会校验目录名、frontmatter 和 H1。
 
 一个 skill 的最小约定：
 
