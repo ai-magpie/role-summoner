@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -127,5 +127,170 @@ test('validate-skills: 直接传入单个 skill 目录只校验该 skill', () =>
     mkdirSync(join(skillsRoot, 'no-skill-md'), { recursive: true });
 
     const result = run(VALIDATE_SKILLS, [join(skillsRoot, 'demo-skill')]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  }));
+
+test('validate-skills: 缺少一级标题失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    mkdirSync(join(skillsRoot, 'demo-skill'), { recursive: true });
+    writeFileSync(
+      join(skillsRoot, 'demo-skill', 'SKILL.md'),
+      '---\nname: demo-skill\ndescription: 测试。\n---\n\n正文\n',
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /一级标题/);
+  }));
+
+test('validate-skills: 缺少 frontmatter 失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    mkdirSync(join(skillsRoot, 'demo-skill'), { recursive: true });
+    writeFileSync(join(skillsRoot, 'demo-skill', 'SKILL.md'), '# Test Skill\n');
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /frontmatter/);
+  }));
+
+test('validate-skills: description 超过 1024 字符失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill', { description: 'a'.repeat(1025) });
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /1024/);
+  }));
+
+test('validate-skills: name 超过 64 字符失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    const longName = 'a'.repeat(65);
+    writeSkill(skillsRoot, longName);
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /64/);
+  }));
+
+test('validate-skills: 路径不存在失败', () =>
+  withTemp((dir) => {
+    const result = run(VALIDATE_SKILLS, [join(dir, 'missing')]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /路径不存在/);
+  }));
+
+test('validate-skills: 相对链接目标存在时通过', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    const skillDir = join(skillsRoot, 'demo-skill');
+    mkdirSync(join(skillDir, 'references'), { recursive: true });
+    writeFileSync(join(skillDir, 'references', 'guide.md'), '# Guide\n');
+    writeFileSync(
+      join(skillDir, 'SKILL.md'),
+      '---\nname: demo-skill\ndescription: 测试。\n---\n\n# Test Skill\n\n见 [指南](references/guide.md#section)。\n',
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  }));
+
+test('validate-skills: 相对链接断链失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    writeFileSync(
+      join(skillsRoot, 'demo-skill', 'SKILL.md'),
+      '---\nname: demo-skill\ndescription: 测试。\n---\n\n# Test Skill\n\n见 [指南](references/missing.md)。\n',
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /链接目标不存在/);
+  }));
+
+test('validate-skills: 外链、锚点与代码块中的链接不检查', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    writeFileSync(
+      join(skillsRoot, 'demo-skill', 'SKILL.md'),
+      [
+        '---',
+        'name: demo-skill',
+        'description: 测试。',
+        '---',
+        '',
+        '# Test Skill',
+        '',
+        '见 [规范](https://agentskills.io/specification) 与 [本节](#test-skill)。',
+        '',
+        '```md',
+        '见 [示例](references/not-real.md)。',
+        '```',
+        '',
+      ].join('\n'),
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  }));
+
+test('validate-skills: 相对链接越出 skill 目录失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    writeFileSync(join(dir, 'outside.md'), '# Outside\n');
+    writeFileSync(
+      join(skillsRoot, 'demo-skill', 'SKILL.md'),
+      '---\nname: demo-skill\ndescription: 测试。\n---\n\n# Test Skill\n\n见 [外部](../../outside.md)。\n',
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /越出 skill 目录/);
+  }));
+
+test('validate-skills: 正文超过 500 行失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    const body = ['---', 'name: demo-skill', 'description: 测试。', '---', '', '# Test Skill', ''];
+    for (let i = 0; i < 500; i += 1) body.push(`- 行 ${i}`);
+    writeFileSync(join(skillsRoot, 'demo-skill', 'SKILL.md'), `${body.join('\n')}\n`);
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /超过 500 行/);
+  }));
+
+test('validate-skills: 正文超过 12000 字符失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    writeFileSync(
+      join(skillsRoot, 'demo-skill', 'SKILL.md'),
+      `---\nname: demo-skill\ndescription: 测试。\n---\n\n# Test Skill\n\n${'a'.repeat(12001)}\n`,
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /超过 12000 个字符/);
+  }));
+
+test('validate-skills: 符号链接形式的 skill 目录通过', () =>
+  withTemp((dir) => {
+    const real = join(dir, 'real', 'demo-skill');
+    mkdirSync(real, { recursive: true });
+    writeFileSync(join(real, 'SKILL.md'), '---\nname: demo-skill\ndescription: 测试。\n---\n\n# Test Skill\n');
+    const skillsRoot = join(dir, 'skills');
+    mkdirSync(skillsRoot);
+    symlinkSync(real, join(skillsRoot, 'demo-skill'), 'dir');
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
     assert.equal(result.status, 0, result.stderr || result.stdout);
   }));

@@ -118,9 +118,9 @@ mkdir -p skills/my-skill
 ```
 
 1. 创建 `skills/my-skill/SKILL.md`：frontmatter 写 `name` 和 `description`，正文写清何时使用、工作流、约束和验证方式。
-2. 创建同目录的 `README.md`，补充用法、安装和验收；需要时再加 `references/`、`scripts/`、`assets/`。
+2. 推荐创建同目录的 `README.md`，补充用法、安装和验收；需要时再加 `references/`、`scripts/`、`assets/`。
 3. 在根 README 的技能表里登记。
-4. 运行 `pnpm lint` 和 `pnpm test`；`pnpm check:skills` 会校验目录名、frontmatter 和 H1。
+4. 运行 `pnpm lint` 和 `pnpm test`；`pnpm check:skills` 会校验目录名、frontmatter、name/description 长度、一级标题、正文体量上限（500 行 / 12000 字符）和相对链接。
 
 一个 skill 的最小约定：
 
@@ -173,7 +173,7 @@ git switch main && git pull
 
 ## 行为评测
 
-[tests/scenarios.md](tests/scenarios.md) 是人工/定期的行为评测场景，覆盖负触发、角色编译、角色组、缺材料和降级。它不进入 CI；按文件中的步骤在干净会话中运行，并用 `Pass` / `Partial` / `Fail` 记录结果。
+[tests/scenarios.md](tests/scenarios.md) 是人工/定期的行为评测场景，覆盖负触发、角色编译、角色组、缺材料和降级，以及指令注入、权限边界、独立结论真实性和总判聚合。它不进入 CI；按文件中的步骤在干净会话中运行，并用 `Pass` / `Partial` / `Fail` 记录结果。
 
 提交走 commitlint 约定式格式，Husky 负责本地钩子；CI 在 `.github/workflows/validate.yml`。
 
