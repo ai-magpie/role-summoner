@@ -39,6 +39,8 @@ checks:
 output: 文档正文 + 假设/未确认清单 + 下一步
 done: 文档结构完整、每条需求有验收标准、开放问题都有归属；未确认内容未写成事实
 permissions: 读取给定材料；按用户要求写文档；不发布或外发
+strictness: 自查
+mode: 内联
 ```
 
 ## 场景二：基于真实代码做需求分析
@@ -76,6 +78,8 @@ checks:
 output: 开发计划 + 待确认问题
 done: 开发计划包含任务清单、依赖与产出；阻塞项已列出；未确认内容未写成结论
 permissions: 只读代码和文档；不改代码
+strictness: 自查
+mode: 内联
 ```
 
 ## 场景三：代码审查
@@ -110,6 +114,8 @@ checks:
 output: verdict + findings + unverified
 done: verdict 与 findings 的严重度一致；未验证项已单列
 permissions: 只读
+strictness: 门禁
+mode: 内联
 ```
 
 ## 场景四：故障排查
@@ -144,6 +150,8 @@ checks:
 output: 排障结论 + 验证结果
 done: 根因有证据引用；修复/验证方案包含具体步骤；未确认项已单列
 permissions: 读取日志与代码；默认只读；修改代码需授权
+strictness: 自查
+mode: 内联
 ```
 
 ## 场景五：角色组，上线前评审
@@ -185,7 +193,7 @@ materials:
     scope: 部署配置、监控与告警、容量与回滚方案
   - role: 测试
     scope: 测试用例、测试报告、未覆盖清单
-execution: 四个角色各自使用独立上下文并行，但都回答同一个上线判断
+execution: 四个角色各自使用独立上下文并行（子代理，严格度门禁），但都回答同一个上线判断；无子代理时按顺序内联并标注“非独立结论”
 coverage:
   - deliverable_or_risk: 上线判断
     roles: [产品验收, 安全审查, 可靠性与运维, 测试]
@@ -237,6 +245,8 @@ checks:
 output: 结论 + 证据 + 局限
 done: 结论附数据来源与计算口径；未验证项已单列
 permissions: 只读数据；不改数据源
+strictness: 自查
+mode: 内联
 ```
 
 ## 这些示例的共同点
