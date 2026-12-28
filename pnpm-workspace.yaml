@@ -2,3 +2,8 @@
 # 由 pnpm 记录在此，使冻结锁文件的安装能通过校验；不要手动删除。
 minimumReleaseAgeExclude:
   - prettier@3.10.3
+
+# markdownlint 的传递依赖仍约束 katex ^0.16.0，该版本范围存在已修复的
+# Dependabot 告警（low）。覆盖到首个修复版本，并随 lint 测试回归。
+overrides:
+  katex: 0.18.2
