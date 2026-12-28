@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * 校验 skills/ 下每个 skill 的 SKILL.md 是否符合 Agent Skills 规范。
+ * 校验 skills/ 下每个 skill 的 SKILL.md 是否符合 Agent Skills 规范：
+ * frontmatter、name/description 长度与格式、一级标题、正文体量上限、相对链接。
  *
  * 用法：node scripts/validate-skills.mjs [路径...]
  *   路径可以是 skills 根目录、单个 skill 目录，或 SKILL.md 文件本身（lint-staged 传的是文件）。
@@ -8,7 +9,7 @@
  * 退出码：0 全部通过 / 1 有不合规项
  */
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, dirname, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
@@ -17,6 +18,10 @@ const SKILLS_ROOT = resolve(join(ROOT, 'skills'));
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_NAME_CHARS = 64;
 const MAX_DESCRIPTION_CHARS = 1024;
+const MAX_BODY_LINES = 500;
+const MAX_BODY_CHARS = 12000;
+const LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g;
+const URI_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 const failures = [];
 const fail = (message) => {
@@ -51,6 +56,49 @@ function isDirectory(entry, path) {
     return statSync(path).isDirectory();
   } catch {
     return false;
+  }
+}
+
+/** 去掉围栏代码块，避免把示例代码里的 [x](y) 当成链接。 */
+function stripFences(markdown) {
+  const kept = [];
+  let fence = null;
+  for (const line of markdown.split(/\r?\n/)) {
+    const match = /^\s*(`{3,}|~{3,})/.exec(line);
+    if (fence === null) {
+      if (match) fence = match[1];
+      else kept.push(line);
+    } else if (match && match[1][0] === fence[0] && match[1].length >= fence.length && line.trim() === match[1]) {
+      fence = null;
+    }
+  }
+  return kept.join('\n');
+}
+
+/** 校验 SKILL.md 中的相对链接：目标必须存在，且不能越出 skill 目录。 */
+function checkLinks(dir, dirName, body) {
+  const seen = new Set();
+  for (const match of stripFences(body).matchAll(LINK)) {
+    let target = match[1].trim().replace(/^<|>$/g, '');
+    if (!target || target.startsWith('#') || URI_SCHEME.test(target)) continue;
+    target = target.split('#')[0].split('?')[0];
+    if (!target || seen.has(target)) continue;
+    seen.add(target);
+
+    let decoded = target;
+    try {
+      decoded = decodeURIComponent(target);
+    } catch {
+      // 保留原样，按字面路径检查
+    }
+
+    const resolved = resolve(dir, decoded);
+    const rel = relative(dir, resolved);
+    if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
+      fail(`${dirName}: SKILL.md 链接越出 skill 目录：${target}`);
+    } else if (!existsSync(resolved)) {
+      fail(`${dirName}: SKILL.md 链接目标不存在：${target}`);
+    }
   }
 }
 
@@ -96,6 +144,17 @@ function checkSkill(dir, skillPath) {
   if (!/^# /m.test(fm.body)) {
     fail(`${dirName}: SKILL.md 缺少一级标题`);
   }
+
+  const bodyLines = fm.body.split(/\r?\n/).length;
+  const bodyChars = charLen(fm.body);
+  if (bodyLines > MAX_BODY_LINES) {
+    fail(`${dirName}: SKILL.md 正文超过 ${MAX_BODY_LINES} 行（${bodyLines}）`);
+  }
+  if (bodyChars > MAX_BODY_CHARS) {
+    fail(`${dirName}: SKILL.md 正文超过 ${MAX_BODY_CHARS} 个字符（${bodyChars}）`);
+  }
+
+  checkLinks(dir, dirName, fm.body);
 
   const ok = failures.length === before;
   if (ok) pass(`${dirName}: SKILL.md 结构合规`);

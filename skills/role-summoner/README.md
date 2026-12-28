@@ -10,11 +10,11 @@
 - `references/agent-spec.md`：角色与角色组的规格模板、字段写法和子代理装配提示。
 - `references/scenarios.md`：产品文档、需求分析、代码审查、排障、角色组、数据分析等场景示例。
 - `README.md`：本文件，给人阅读。
-- [presets/](../../presets/README.md)：仓库根的可选参考库，不属于本 skill，召唤不读取。
+- 仓库根的 `presets/`：可选参考库，不属于本 skill，也不随本 skill 分发；召唤不读取。
 
 ## 安装
 
-使用 [仓库](../../README.md) 里的 `skills/role-summoner/` 目录作为 skill 目录，链接或复制到宿主的技能目录即可。**不要把整个仓库根当作 skill 目录**：`SKILL.md` 不在仓库根。
+使用仓库根 `README.md` 里的 `skills/role-summoner/` 目录作为 skill 目录，链接或复制到宿主的技能目录即可。**不要把整个仓库根当作 skill 目录**：`SKILL.md` 不在仓库根。
 
 ## 用法
 
@@ -53,7 +53,7 @@
 
 ## 参考库（可选）
 
-仓库根的 [presets/](../../presets/README.md) 提供角色、人物、方法、交付物、验收清单、任务模式、领域约束和证据来源等参考条目。召唤流程不读取它，安装 skill 也不需要；参考条目要按当前任务补齐完整 agent 规格，不能直接照搬。
+仓库根的 `presets/`（不随本 skill 分发）提供角色、人物、方法、交付物、验收清单、任务模式、领域约束和证据来源等参考条目。召唤流程不读取它，安装 skill 也不需要；参考条目要按当前任务补齐完整 agent 规格，不能直接照搬。
 
 ## 验收
 

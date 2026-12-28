@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -63,4 +63,55 @@ test('中英文句号结尾都会被 commitlint 拦下', () => {
   assert.notEqual(run('feat: 中文结束。').status, 0, '中文句号应被本地规则拦下');
   assert.notEqual(run('feat: add x.').status, 0, '英文句点应被继承规则拦下');
   assert.equal(run('feat: 中文正常').status, 0, '正常提交应通过');
+});
+
+test('根 README 的技能表与 skills/ 目录双向一致', () => {
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  const listed = new Set([...readme.matchAll(/^\|\s*\[[^\]]+\]\(skills\/([^/)]+)\/README\.md\)/gm)].map((m) => m[1]));
+  const actual = new Set(
+    readdirSync(join(ROOT, 'skills'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name),
+  );
+
+  assert.deepEqual([...listed].sort(), [...actual].sort(), 'README 技能表与 skills/ 目录不一致');
+});
+
+test('presets/README.md 的清单与 presets/*.md 一致', () => {
+  const readme = readFileSync(join(ROOT, 'presets', 'README.md'), 'utf8');
+  const listed = new Set([...readme.matchAll(/^\|\s*\[([^\]]+\.md)\]\(([^)]+\.md)\)/gm)].map((m) => m[2]));
+  const actual = new Set(
+    readdirSync(join(ROOT, 'presets')).filter((file) => file.endsWith('.md') && file !== 'README.md'),
+  );
+
+  assert.deepEqual([...listed].sort(), [...actual].sort(), 'presets/README.md 清单与 presets/ 文件不一致');
+});
+
+test('SKILL.md 不引用 presets/ 参考库', () => {
+  const skill = readFileSync(join(ROOT, 'skills', 'role-summoner', 'SKILL.md'), 'utf8');
+  assert.doesNotMatch(skill, /presets\//, 'SKILL.md 不应把 presets/ 作为运行时依赖');
+});
+
+test('.nvmrc 的 Node 主版本满足 engines 且出现在 CI 矩阵中', () => {
+  const major = Number.parseInt(readFileSync(join(ROOT, '.nvmrc'), 'utf8').trim(), 10);
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  const minimum = Number.parseInt(/(\d+)/.exec(pkg.engines.node)[1], 10);
+  assert.ok(major >= minimum, `.nvmrc (${major}) 低于 engines.node (${pkg.engines.node})`);
+
+  const workflow = readFileSync(join(ROOT, '.github', 'workflows', 'validate.yml'), 'utf8');
+  const matrix = /node:\s*\[([^\]]+)\]/.exec(workflow);
+  assert.ok(matrix, 'validate.yml 应声明 Node 版本矩阵');
+  const versions = matrix[1].split(',').map((value) => Number.parseInt(value.trim(), 10));
+  assert.ok(versions.includes(major), `CI 矩阵 ${versions.join('/')} 未覆盖 .nvmrc 的 Node ${major}`);
+});
+
+test('package.json lint 的每个子命令都在 CI 中执行', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  const workflow = readFileSync(join(ROOT, '.github', 'workflows', 'validate.yml'), 'utf8');
+  const commands = [...pkg.scripts.lint.matchAll(/pnpm\s+([\w:]+)/g)].map((m) => m[1]);
+  assert.ok(commands.length > 0, 'lint 脚本应包含 pnpm 子命令');
+
+  for (const command of commands) {
+    assert.match(workflow, new RegExp(`run:\\s*pnpm\\s+${command}\\b`), `CI 缺少 lint 子命令：pnpm ${command}`);
+  }
 });
