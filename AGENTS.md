@@ -1,7 +1,8 @@
 # 仓库说明
 
-本仓库维护可复用的 Agent Skills。`skills/` 是产品；仓库根放共享规范、校验与配置。文档和说明优先使用中文。
+本仓库维护角色召唤师（role-summoner）这个 Agent Skill。`skills/` 是产品；仓库根放共享规范、校验与配置。文档和说明优先使用中文。
 
+- 修改项目定位或对外描述前，先读 [项目定位](docs/positioning.md)，并保持 GitHub About、`package.json`、README 与 skill 简介一致。
 - 新增、修改、审查或删除 skill 前，先读 [skill 开发规范](docs/skill-authoring.md) 和对应的 `skills/<name>/SKILL.md`。
 - 做上游规范、依赖、CI 或 issue/PR 的维护检查时，按 [维护规范](docs/maintenance.md) 执行：先只读扫描并给报告，用户选中条目后再动手。
 - 普通 skill 改动只改 `skills/<name>/`；新增或删除 skill 时同步根 README 的技能表（由测试守护）。根目录脚本与配置只放跨 skill 的共享逻辑，不要为某个 skill 加特例；确实需要修改时，在 PR 里说明原因并同步测试与文档。

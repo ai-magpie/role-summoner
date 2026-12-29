@@ -2,7 +2,7 @@
   "name": "role-summoner",
   "version": "0.2.0",
   "private": true,
-  "description": "角色召唤师（role-summoner）：通用的角色召唤 Agent Skill。根据用户的任务要求，自动创建并召唤匹配的角色或角色组，按明确的立场、判据与输出契约协同处理任务。",
+  "description": "角色召唤师（role-summoner）是一个 Agent Skill：按任务现场编译并召唤有边界、可验收的专用角色 agent，支持单角色与角色组协同，不依赖预设角色库；适用于 Claude Code、Codex、DSH 等兼容 SKILL.md 的宿主。",
   "license": "MIT",
   "author": "ai-magpie",
   "homepage": "https://github.com/ai-magpie/role-summoner#readme",
