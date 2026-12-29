@@ -168,6 +168,21 @@ test('安全策略位于 .github/SECURITY.md 并由 README 引用', () => {
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /\(\.github\/SECURITY\.md\)/);
 });
 
+test('安装指南为 Claude Code、Codex / DSH 提供完整可复制命令', () => {
+  const install = readFileSync(join(ROOT, 'docs', 'install.md'), 'utf8');
+  const commands = [
+    'npx skills add ai-magpie/role-summoner --skill role-summoner -a claude-code -g -y',
+    'npx skills add ai-magpie/role-summoner --skill role-summoner -a claude-code -p -y',
+    'npx skills add ai-magpie/role-summoner --skill role-summoner -a codex -g -y',
+    'npx skills add ai-magpie/role-summoner --skill role-summoner -a codex -p -y',
+  ];
+  for (const command of commands) assert.ok(install.includes(command), `安装指南缺少完整命令：${command}`);
+
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  assert.ok(readme.includes(commands[0]), 'README 应直接给出 Claude Code 的完整安装命令');
+  assert.ok(readme.includes(commands[2]), 'README 应直接给出 Codex / DSH 的完整安装命令');
+});
+
 test('项目定位文档、package.json 与 README 的描述一致', () => {
   const positioning = readFileSync(join(ROOT, 'docs', 'positioning.md'), 'utf8');
   const formal = /## 正式描述\s*\n+```text\n([^\n]+)\n```/.exec(positioning)?.[1];
