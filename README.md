@@ -1,12 +1,14 @@
-# role-summoner skills
+# 角色召唤师（role-summoner）
 
-可复用的 AI Agent Skills 集合。每个 skill 是一个自包含目录，入口是 `SKILL.md`；`README.md` 给人看。所有 skill 放在 `skills/` 下，方便以后继续增加新技能。
+角色召唤师（role-summoner）是一个 Agent Skill：按任务现场编译并召唤有边界、可验收的专用角色 agent，支持单角色与角色组协同，不依赖预设角色库；适用于 Claude Code、Codex、DSH 等兼容 SKILL.md 的宿主。
+
+本仓库保存这个 skill、它的开发规范、维护工具、行为评测和可选参考库。每个 skill 是一个自包含目录，入口是 `SKILL.md`；`README.md` 给人看，所有 skill 放在 `skills/` 下。
 
 ## 技能
 
-| Skill                                           | 说明                                                                           |
-| ----------------------------------------------- | ------------------------------------------------------------------------------ |
-| [role-summoner](skills/role-summoner/README.md) | 根据任务现场编译并召唤专用角色 agent，支持单角色与角色组协同；不依赖预设角色库 |
+| Skill                                           | 说明                                                                                           |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| [role-summoner](skills/role-summoner/README.md) | 按任务现场编译并召唤有边界、可验收的专用角色 agent，支持单角色与角色组协同，不依赖预设角色库。 |
 
 role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓库根的 `presets/` 是可选参考库，不参与召唤。
 
@@ -30,9 +32,10 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓
 │   ├── domains.md
 │   ├── evidence.md
 │   └── cases.md
-├── docs/                      # skill 开发与维护规范
+├── docs/                      # skill 开发、维护与项目定位规范
 │   ├── skill-authoring.md     # skill 开发规范
-│   └── maintenance.md         # 仓库维护规范
+│   ├── maintenance.md         # 仓库维护规范
+│   └── positioning.md         # 项目定位与官方描述
 ├── .github/                   # CI、issue / PR 模板与安全策略
 ├── scripts/                   # 仓库级校验工具
 ├── tests/                     # 校验器测试与行为评测场景
@@ -51,6 +54,7 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓
 - [AGENTS.md](AGENTS.md)：给 coding agent 的仓库说明；[CLAUDE.md](CLAUDE.md) 是给 Claude Code 的入口。
 - [docs/skill-authoring.md](docs/skill-authoring.md)：skill 的职责边界、命名与 description、目录、写法、校验与评测。
 - [docs/maintenance.md](docs/maintenance.md)：定期维护检查的只读原则、报告格式与执行方式。
+- [docs/positioning.md](docs/positioning.md)：项目定位、正式描述与短描述；改对外描述前先读这里。
 - [SECURITY.md](.github/SECURITY.md)：漏洞私下上报。issue 模板在 `.github/ISSUE_TEMPLATE/`，PR 模板在 `.github/pull_request_template.md`。
 
 `skills/<name>/` 是 skill 的唯一内容源；根目录放共享校验、配置和文档。新增 skill 或改共享基础设施前，先说明原因并同步测试。

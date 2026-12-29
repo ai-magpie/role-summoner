@@ -149,3 +149,24 @@ test('安全策略位于 .github/SECURITY.md 并由 README 引用', () => {
   assert.equal(existsSync(join(ROOT, 'SECURITY.md')), false, '安全策略应只保存在 .github/SECURITY.md');
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /\(\.github\/SECURITY\.md\)/);
 });
+
+test('项目定位文档、package.json 与 README 的描述一致', () => {
+  const positioning = readFileSync(join(ROOT, 'docs', 'positioning.md'), 'utf8');
+  const formal = /## 正式描述\s*\n+```text\n([^\n]+)\n```/.exec(positioning)?.[1];
+  const short = /## 短描述\s*\n+```text\n([^\n]+)\n```/.exec(positioning)?.[1];
+  assert.ok(formal, 'docs/positioning.md 应包含「正式描述」文本块');
+  assert.ok(short, 'docs/positioning.md 应包含「短描述」文本块');
+
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.description, formal);
+
+  const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  assert.ok(readme.includes(`\n${formal}\n`), 'README 开头应包含正式描述');
+  assert.ok(readme.includes(short), 'README 技能表应包含短描述');
+
+  const skillReadme = readFileSync(join(ROOT, 'skills', 'role-summoner', 'README.md'), 'utf8');
+  assert.ok(skillReadme.includes(short), 'skill README 开头应包含短描述');
+
+  const skill = readFileSync(join(ROOT, 'skills', 'role-summoner', 'SKILL.md'), 'utf8');
+  assert.match(skill, /^description: 按用户任务现场编译并召唤有边界、可验收的专用角色 agent：/m);
+});
