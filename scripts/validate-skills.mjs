@@ -1,15 +1,17 @@
 #!/usr/bin/env node
 /**
- * 校验 skills/ 下每个 skill 的 SKILL.md 是否符合 Agent Skills 规范：
- * frontmatter、name/description 长度与格式、一级标题、正文体量上限、相对链接。
+ * 校验 skills/ 下每个 skill 是否符合 Agent Skills 规范与本仓库的可分发约定：
+ * frontmatter 及可选字段、name/description 长度与格式、一级标题、正文体量上限、
+ * 全部 Markdown 的相对链接（目标存在、留在 skill 目录内且不穿过符号链接越界）、
+ * 不允许嵌套 SKILL.md，skills 根下只允许 skill 目录。
  *
  * 用法：node scripts/validate-skills.mjs [路径...]
  *   路径可以是 skills 根目录、单个 skill 目录，或 SKILL.md 文件本身（lint-staged 传的是文件）。
  *   省略时校验仓库的 skills/ 目录。
  * 退出码：0 全部通过 / 1 有不合规项
  */
-import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parse } from 'yaml';
 
@@ -18,6 +20,7 @@ const SKILLS_ROOT = resolve(join(ROOT, 'skills'));
 const SKILL_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const MAX_NAME_CHARS = 64;
 const MAX_DESCRIPTION_CHARS = 1024;
+const MAX_COMPATIBILITY_CHARS = 500;
 const MAX_BODY_LINES = 500;
 const MAX_BODY_CHARS = 12000;
 const LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g;
@@ -30,6 +33,13 @@ const fail = (message) => {
 };
 const pass = (message) => console.log(`PASS: ${message}`);
 const charLen = (value) => [...value].length;
+const isPlainObject = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+
+/** 判断目标路径是否越出 root。 */
+function escapesRoot(root, target) {
+  const rel = relative(root, target);
+  return rel === '..' || rel.startsWith(`..${sep}`) || isAbsolute(rel);
+}
 
 /** @param {string} text */
 function parseFrontmatter(text) {
@@ -59,6 +69,18 @@ function isDirectory(entry, path) {
   }
 }
 
+/** 递归列出目录内的普通文件；跳过依赖与 Git 元数据。 */
+function walkFiles(root) {
+  const files = [];
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    if (entry.name === 'node_modules' || entry.name === '.git') continue;
+    const path = join(root, entry.name);
+    if (entry.isDirectory()) files.push(...walkFiles(path));
+    else if (entry.isFile()) files.push(path);
+  }
+  return files;
+}
+
 /** 去掉围栏代码块，避免把示例代码里的 [x](y) 当成链接。 */
 function stripFences(markdown) {
   const kept = [];
@@ -72,13 +94,15 @@ function stripFences(markdown) {
       fence = null;
     }
   }
-  return kept.join('\n');
+  return kept.join('\n').replace(/`[^`\n]*`/g, '');
 }
 
-/** 校验 SKILL.md 中的相对链接：目标必须存在，且不能越出 skill 目录。 */
-function checkLinks(dir, dirName, body) {
+/** 校验 Markdown 中的相对链接：目标必须存在，且不能越出 skill 目录。 */
+function checkLinks(filePath, dir, dirName, markdown) {
+  const label = relative(dir, filePath) || basename(filePath);
+  const realDir = realpathSync(dir);
   const seen = new Set();
-  for (const match of stripFences(body).matchAll(LINK)) {
+  for (const match of stripFences(markdown).matchAll(LINK)) {
     let target = match[1].trim().replace(/^<|>$/g, '');
     if (!target || target.startsWith('#') || URI_SCHEME.test(target)) continue;
     target = target.split('#')[0].split('?')[0];
@@ -92,12 +116,19 @@ function checkLinks(dir, dirName, body) {
       // 保留原样，按字面路径检查
     }
 
-    const resolved = resolve(dir, decoded);
-    const rel = relative(dir, resolved);
-    if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
-      fail(`${dirName}: SKILL.md 链接越出 skill 目录：${target}`);
+    const resolved = resolve(dirname(filePath), decoded);
+    if (escapesRoot(dir, resolved)) {
+      fail(`${dirName}: ${label} 链接越出 skill 目录：${target}`);
     } else if (!existsSync(resolved)) {
-      fail(`${dirName}: SKILL.md 链接目标不存在：${target}`);
+      fail(`${dirName}: ${label} 链接目标不存在：${target}`);
+    } else {
+      try {
+        if (escapesRoot(realDir, realpathSync(resolved))) {
+          fail(`${dirName}: ${label} 链接经符号链接越出 skill 目录：${target}`);
+        }
+      } catch (error) {
+        fail(`${dirName}: ${label} 链接无法解析：${target}（${error.message}）`);
+      }
     }
   }
 }
@@ -141,6 +172,32 @@ function checkSkill(dir, skillPath) {
     fail(`${dirName}: description 超过 ${MAX_DESCRIPTION_CHARS} 个字符（${descriptionLength}）`);
   }
 
+  const { compatibility, license, 'allowed-tools': allowedTools, metadata } = fm.data;
+  if (compatibility !== undefined) {
+    if (typeof compatibility !== 'string' || !compatibility.trim()) {
+      fail(`${dirName}: compatibility 设置时必须是非空字符串`);
+    } else if (charLen(compatibility) > MAX_COMPATIBILITY_CHARS) {
+      fail(`${dirName}: compatibility 超过 ${MAX_COMPATIBILITY_CHARS} 个字符（${charLen(compatibility)}）`);
+    }
+  }
+  for (const [field, value] of [
+    ['license', license],
+    ['allowed-tools', allowedTools],
+  ]) {
+    if (value !== undefined && (typeof value !== 'string' || !value.trim())) {
+      fail(`${dirName}: ${field} 设置时必须是非空字符串`);
+    }
+  }
+  if (metadata !== undefined) {
+    if (!isPlainObject(metadata)) {
+      fail(`${dirName}: metadata 必须是映射`);
+    } else {
+      for (const [key, value] of Object.entries(metadata)) {
+        if (typeof value !== 'string') fail(`${dirName}: metadata.${key} 必须是字符串`);
+      }
+    }
+  }
+
   if (!/^# /m.test(fm.body)) {
     fail(`${dirName}: SKILL.md 缺少一级标题`);
   }
@@ -154,7 +211,16 @@ function checkSkill(dir, skillPath) {
     fail(`${dirName}: SKILL.md 正文超过 ${MAX_BODY_CHARS} 个字符（${bodyChars}）`);
   }
 
-  checkLinks(dir, dirName, fm.body);
+  for (const file of walkFiles(dir)) {
+    const rel = relative(dir, file);
+    if (basename(file) === 'SKILL.md' && resolve(file) !== resolve(skillPath)) {
+      fail(`${dirName}: 不允许嵌套 SKILL.md：${rel}`);
+      continue;
+    }
+    if (!file.endsWith('.md')) continue;
+    const markdown = resolve(file) === resolve(skillPath) ? fm.body : readFileSync(file, 'utf8');
+    checkLinks(file, dir, dirName, markdown);
+  }
 
   const ok = failures.length === before;
   if (ok) pass(`${dirName}: SKILL.md 结构合规`);
@@ -194,7 +260,10 @@ function collectSkills(target) {
   const skills = [];
   for (const entry of entries) {
     const dir = join(target, entry.name);
-    if (!isDirectory(entry, dir)) continue;
+    if (!isDirectory(entry, dir)) {
+      fail(`${target}: skills 根目录只能包含 skill 目录，发现文件：${entry.name}`);
+      continue;
+    }
     skills.push({ dir, skillPath: join(dir, 'SKILL.md') });
   }
 

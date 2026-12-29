@@ -294,3 +294,126 @@ test('validate-skills: 符号链接形式的 skill 目录通过', () =>
     const result = run(VALIDATE_SKILLS, [skillsRoot]);
     assert.equal(result.status, 0, result.stderr || result.stdout);
   }));
+
+test('validate-skills: references 中的断链也失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    const skillDir = join(skillsRoot, 'demo-skill');
+    mkdirSync(join(skillDir, 'references'), { recursive: true });
+    writeFileSync(join(skillDir, 'references', 'guide.md'), '# Guide\n\n见 [缺失](missing.md)。\n');
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /链接目标不存在/);
+    assert.match(result.stderr, /references[\\/]guide\.md/);
+  }));
+
+test('validate-skills: 嵌套 SKILL.md 失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    mkdirSync(join(skillsRoot, 'demo-skill', 'references'), { recursive: true });
+    writeFileSync(join(skillsRoot, 'demo-skill', 'references', 'SKILL.md'), '# Nested\n');
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /嵌套 SKILL\.md/);
+  }));
+
+test('validate-skills: skills 根目录里的普通文件失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    writeFileSync(join(skillsRoot, 'notes.md'), 'stray file\n');
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /skills 根目录只能包含 skill 目录/);
+  }));
+
+test('validate-skills: 链接经符号链接越出 skill 目录失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    const skillDir = join(skillsRoot, 'demo-skill');
+    mkdirSync(join(skillDir, 'references'), { recursive: true });
+    writeFileSync(join(dir, 'outside.md'), '# Outside\n');
+    symlinkSync(join(dir, 'outside.md'), join(skillDir, 'references', 'outside.md'));
+    writeFileSync(
+      join(skillDir, 'SKILL.md'),
+      '---\nname: demo-skill\ndescription: 测试。\n---\n\n# Test Skill\n\n见 [外部](references/outside.md)。\n',
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /符号链接越出 skill 目录/);
+  }));
+
+test('validate-skills: 合法的可选 frontmatter 字段通过', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    writeFileSync(
+      join(skillsRoot, 'demo-skill', 'SKILL.md'),
+      [
+        '---',
+        'name: demo-skill',
+        'description: 测试。',
+        'license: MIT',
+        'allowed-tools: Read Write',
+        'compatibility: 需要 Node.js 24 或更高版本',
+        'metadata:',
+        '  owner: team',
+        '---',
+        '',
+        '# Test Skill',
+        '',
+      ].join('\n'),
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  }));
+
+test('validate-skills: compatibility 超过 500 字符失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    writeFileSync(
+      join(skillsRoot, 'demo-skill', 'SKILL.md'),
+      `---\nname: demo-skill\ndescription: 测试。\ncompatibility: ${'a'.repeat(501)}\n---\n\n# Test Skill\n`,
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /compatibility 超过 500 个字符/);
+  }));
+
+test('validate-skills: metadata 的值必须是字符串', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    writeFileSync(
+      join(skillsRoot, 'demo-skill', 'SKILL.md'),
+      '---\nname: demo-skill\ndescription: 测试。\nmetadata:\n  owner: 123\n---\n\n# Test Skill\n',
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /metadata\.owner 必须是字符串/);
+  }));
+
+test('validate-skills: license 不是字符串时失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkill(skillsRoot, 'demo-skill');
+    writeFileSync(
+      join(skillsRoot, 'demo-skill', 'SKILL.md'),
+      '---\nname: demo-skill\ndescription: 测试。\nlicense: [MIT]\n---\n\n# Test Skill\n',
+    );
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /license 设置时必须是非空字符串/);
+  }));
