@@ -132,6 +132,7 @@ test('仓库规范入口齐全且彼此可达', () => {
     '.github/ISSUE_TEMPLATE/bug_report.yml',
     '.github/ISSUE_TEMPLATE/feature_request.yml',
     '.github/ISSUE_TEMPLATE/config.yml',
+    '.github/SECURITY.md',
   ]) {
     assert.ok(existsSync(join(ROOT, path)), `缺少规范入口文件：${path}`);
   }
@@ -141,4 +142,10 @@ test('仓库规范入口齐全且彼此可达', () => {
   assert.match(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8'), /AGENTS\.md/);
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /docs\/skill-authoring\.md/);
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /docs\/maintenance\.md/);
+});
+
+test('安全策略位于 .github/SECURITY.md 并由 README 引用', () => {
+  assert.ok(existsSync(join(ROOT, '.github', 'SECURITY.md')));
+  assert.equal(existsSync(join(ROOT, 'SECURITY.md')), false, '安全策略应只保存在 .github/SECURITY.md');
+  assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /\(\.github\/SECURITY\.md\)/);
 });
