@@ -5,6 +5,17 @@ node_modules/
 # husky 运行时（v9 自己会生成 .husky/_/.gitignore，这里再兜一层）
 .husky/_
 
+# 本地安装的 skill 副本（源码只保留 skills/，不要提交宿主目录）
+.agents/skills/
+.claude/skills/
+.codex/skills/
+.cursor/skills/
+.dsh/skills/
+.gemini/skills/
+.github/skills/
+.opencode/skills/
+skills-lock.json
+
 # 系统与编辑器
 .DS_Store
 Thumbs.db

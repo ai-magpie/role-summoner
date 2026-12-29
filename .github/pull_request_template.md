@@ -12,9 +12,12 @@
 
 ## 自检
 
-- [ ] `pnpm lint`、`pnpm test` 通过
+- [ ] `pnpm check` 通过
 - [ ] 新增 skill 已放进 `skills/<name>/`，目录名与 `SKILL.md` 的 `name` 一致，并在根 `README.md` 的技能表登记
 - [ ] `description` 说清「什么时候用」与能做/不能做的边界
+- [ ] 新增或移动 skill 内资源后，只复制 `skills/<name>/` 仍可独立使用
+- [ ] 改了触发条件或行为时，已更新 `tests/scenarios.md` 并记录评测结果
+- [ ] 改了共享脚本、工作流或根配置时，已说明原因并同步测试与文档
 - [ ] 修改了 `presets/` 参考库时，已检查条目重复、误导、边界与人物免责说明
 - [ ] 没有使用 `--no-verify`、没有对 `main` 强推
 

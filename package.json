@@ -4,6 +4,25 @@
   "private": true,
   "description": "角色召唤师（role-summoner）：通用的角色召唤 Agent Skill。根据用户的任务要求，自动创建并召唤匹配的角色或角色组，按明确的立场、判据与输出契约协同处理任务。",
   "license": "MIT",
+  "author": "ai-magpie",
+  "homepage": "https://github.com/ai-magpie/role-summoner#readme",
+  "bugs": {
+    "url": "https://github.com/ai-magpie/role-summoner/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-magpie/role-summoner.git"
+  },
+  "keywords": [
+    "agent-skills",
+    "ai-agents",
+    "claude-code",
+    "codex",
+    "dsh",
+    "agent-orchestration",
+    "role-summoner"
+  ],
+  "type": "module",
   "packageManager": "pnpm@12.21.0",
   "engines": {
     "node": ">=24"
@@ -15,6 +34,7 @@
     "lint:md:fix": "markdownlint-cli2 --fix",
     "check:skills": "node scripts/validate-skills.mjs",
     "test": "node --test \"tests/**/*.test.mjs\"",
+    "check": "pnpm lint && pnpm test",
     "lint": "pnpm format:check && pnpm lint:md && pnpm check:skills",
     "prepare": "husky"
   },

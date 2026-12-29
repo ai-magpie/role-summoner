@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 私密报告安全漏洞
+    url: https://github.com/ai-magpie/role-summoner/security/advisories/new
+    about: 安全问题请走私密漏洞上报，不要开公开 issue。

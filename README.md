@@ -30,13 +30,30 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓
 │   ├── domains.md
 │   ├── evidence.md
 │   └── cases.md
+├── docs/                      # skill 开发与维护规范
+│   ├── skill-authoring.md     # skill 开发规范
+│   └── maintenance.md         # 仓库维护规范
+├── .github/                   # CI、issue 与 PR 模板
 ├── scripts/                   # 仓库级校验工具
-└── tests/                     # 校验器测试与行为评测场景
+├── tests/                     # 校验器测试与行为评测场景
+├── AGENTS.md                  # 给 coding agent 的仓库说明
+└── CLAUDE.md                  # Claude Code 的入口，指向 AGENTS.md
 ```
 
 - 目录名必须与 `SKILL.md` frontmatter 的 `name` 一致。
 - `SKILL.md` 是唯一必须的 skill 入口；`README.md`、`scripts/`、`references/`、`assets/` 按需添加。
 - 规范依据：[Agent Skills specification](https://agentskills.io/specification)。
+
+## 项目规范
+
+仓库级约定单独成文，改仓库前先读：
+
+- [AGENTS.md](AGENTS.md)：给 coding agent 的仓库说明；[CLAUDE.md](CLAUDE.md) 是给 Claude Code 的入口。
+- [docs/skill-authoring.md](docs/skill-authoring.md)：skill 的职责边界、命名与 description、目录、写法、校验与评测。
+- [docs/maintenance.md](docs/maintenance.md)：定期维护检查的只读原则、报告格式与执行方式。
+- [SECURITY.md](SECURITY.md)：漏洞私下上报。issue 模板在 `.github/ISSUE_TEMPLATE/`，PR 模板在 `.github/pull_request_template.md`。
+
+`skills/<name>/` 是 skill 的唯一内容源；根目录放共享校验、配置和文档。新增 skill 或改共享基础设施前，先说明原因并同步测试。
 
 ## 安装
 
@@ -120,7 +137,7 @@ mkdir -p skills/my-skill
 1. 创建 `skills/my-skill/SKILL.md`：frontmatter 写 `name` 和 `description`，正文写清何时使用、工作流、约束和验证方式。
 2. 推荐创建同目录的 `README.md`，补充用法、安装和验收；需要时再加 `references/`、`scripts/`、`assets/`。
 3. 在根 README 的技能表里登记。
-4. 运行 `pnpm lint` 和 `pnpm test`；`pnpm check:skills` 会校验目录名、frontmatter、name/description 长度、一级标题、正文体量上限（500 行 / 12000 字符）和相对链接。
+4. 运行 `pnpm check`；`pnpm check:skills` 会校验目录名、frontmatter、name/description 长度、一级标题、正文体量上限（500 行 / 12000 字符）、全部 Markdown 的相对链接、嵌套 `SKILL.md` 和 skills 根目录内容。
 
 一个 skill 的最小约定：
 
@@ -133,12 +150,15 @@ skills/<name>/
 
 `SKILL.md` 的 frontmatter 至少包含 `name` 和 `description`；DSH 还支持 `whenToUse`、`disable-model-invocation` 等可选字段，Claude Code 也有自己的扩展字段，跨宿主分发时只依赖 `name` 和 `description` 最稳妥。`name` 用小写 kebab-case，必须与父目录名一致；`description` 是触发 skill 的主要依据，写清“做什么”和“何时使用”。
 
+完整规范见 [docs/skill-authoring.md](docs/skill-authoring.md)：职责边界、按需资源、写法、自包含、校验与评测。
+
 ## 开发
 
 需要 Node.js >= 24 和 pnpm（CI 覆盖 Node 24 与 26）。
 
 ```bash
 pnpm install
+pnpm check   # 提交前门禁：lint + 测试
 pnpm lint   # Prettier + markdownlint + skill 结构
 pnpm test   # 校验器回归测试
 ```
@@ -159,7 +179,7 @@ pnpm check:skills   # skills/*/SKILL.md 结构与命名
 
 ```bash
 git switch -c feat/your-change
-pnpm lint && pnpm test
+pnpm check
 git add -A && git commit -m "…"
 git push -u origin feat/your-change
 gh pr create --fill
