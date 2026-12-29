@@ -24,7 +24,7 @@ description: 按用户任务现场编译并召唤有边界、可验收的专用�
 
 严格度（自查/门禁）与形态（内联/子代理）是执行参数，不属于角色职责，但在编译或调用时必须确定，并写入子代理提示。
 
-字段定义、模板与编译检查以 [references/agent-spec.md](references/agent-spec.md) 为单一权威来源；场景示例见 [references/scenarios.md](references/scenarios.md)。修改规范时先改参考文件，本文件只保留速览；不要为了执行而一次加载全部参考内容。
+字段定义、模板与编译检查以 [references/agent-spec.md](references/agent-spec.md) 为单一权威来源；场景示例见 [references/scenarios.md](references/scenarios.md)。修改规范时先改参考文件，本文件只保留字段与检查项的速览；执行时按需读取参考，不要一次加载全部内容。
 
 ## 工作流程
 
