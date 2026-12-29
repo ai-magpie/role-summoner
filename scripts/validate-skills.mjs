@@ -2,7 +2,8 @@
 /**
  * 校验 skills/ 下每个 skill 是否符合 Agent Skills 规范与本仓库的可分发约定：
  * frontmatter 及可选字段、name/description 长度与格式、一级标题、正文体量上限、
- * 全部 Markdown 的相对链接（目标存在、留在 skill 目录内且不穿过符号链接越界）、
+ * 全部 Markdown 的链接（用 Markdown 解析器识别；相对目标必须存在、是文件、留在
+ * skill 目录内且不穿过符号链接越界）、
  * 不允许嵌套 SKILL.md，skills 根下只允许 skill 目录。
  *
  * 用法：node scripts/validate-skills.mjs [路径...]
@@ -13,6 +14,7 @@
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import MarkdownIt from 'markdown-it';
 import { parse } from 'yaml';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -23,13 +25,15 @@ const MAX_DESCRIPTION_CHARS = 1024;
 const MAX_COMPATIBILITY_CHARS = 500;
 const MAX_BODY_LINES = 500;
 const MAX_BODY_CHARS = 12000;
-const LINK = /\[[^\]]*\]\(([^)\s]+)(?:\s+["'][^"']*["'])?\)/g;
 const URI_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+const DRIVE_PATH = /^[a-z]:[\\/]/i;
+const markdown = new MarkdownIt({ html: true });
 
 const failures = [];
 const fail = (message) => {
   failures.push(message);
   console.error(`FAIL: ${message}`);
+  process.exitCode = 1;
 };
 const pass = (message) => console.log(`PASS: ${message}`);
 const charLen = (value) => [...value].length;
@@ -69,45 +73,116 @@ function isDirectory(entry, path) {
   }
 }
 
-/** 递归列出目录内的普通文件；跳过依赖与 Git 元数据。 */
-function walkFiles(root) {
+/**
+ * 递归列出 skill 目录内的文件；跳过依赖与 Git 元数据。
+ * 符号链接必须留在 skill 目录内；目录按 realpath 去重，避免链接成环。
+ */
+function walkSkillFiles(root, dirName) {
   const files = [];
-  for (const entry of readdirSync(root, { withFileTypes: true })) {
-    if (entry.name === 'node_modules' || entry.name === '.git') continue;
-    const path = join(root, entry.name);
-    if (entry.isDirectory()) files.push(...walkFiles(path));
-    else if (entry.isFile()) files.push(path);
+  const realRoot = realpathSync.native(root);
+  const visitedDirs = new Set([realRoot]);
+
+  function walk(dir) {
+    let entries;
+    try {
+      entries = readdirSync(dir, { withFileTypes: true });
+    } catch (error) {
+      fail(`${dirName}: 无法读取目录 ${relative(root, dir) || '.'}：${error.message}`);
+      return;
+    }
+
+    entries.sort((a, b) => a.name.localeCompare(b.name));
+    for (const entry of entries) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      const path = join(dir, entry.name);
+      const rel = relative(root, path);
+      let isDirectoryEntry = entry.isDirectory();
+      let isFileEntry = entry.isFile();
+
+      if (entry.isSymbolicLink()) {
+        let realPath;
+        try {
+          realPath = realpathSync.native(path);
+        } catch (error) {
+          fail(`${dirName}: 无法解析符号链接 ${rel}：${error.message}`);
+          continue;
+        }
+        if (escapesRoot(realRoot, realPath)) {
+          fail(`${dirName}: 符号链接越出 skill 目录：${rel}`);
+          continue;
+        }
+        try {
+          const stats = statSync(path);
+          isDirectoryEntry = stats.isDirectory();
+          isFileEntry = stats.isFile();
+        } catch (error) {
+          fail(`${dirName}: 无法读取符号链接 ${rel}：${error.message}`);
+          continue;
+        }
+      }
+
+      if (isDirectoryEntry) {
+        let realDirPath;
+        try {
+          realDirPath = realpathSync.native(path);
+        } catch {
+          continue;
+        }
+        if (visitedDirs.has(realDirPath)) continue;
+        visitedDirs.add(realDirPath);
+        walk(path);
+      } else if (isFileEntry) {
+        files.push(path);
+      }
+    }
   }
+
+  walk(root);
   return files;
 }
 
-/** 去掉围栏代码块，避免把示例代码里的 [x](y) 当成链接。 */
-function stripFences(markdown) {
-  const kept = [];
-  let fence = null;
-  for (const line of markdown.split(/\r?\n/)) {
-    const match = /^\s*(`{3,}|~{3,})/.exec(line);
-    if (fence === null) {
-      if (match) fence = match[1];
-      else kept.push(line);
-    } else if (match && match[1][0] === fence[0] && match[1].length >= fence.length && line.trim() === match[1]) {
-      fence = null;
+/**
+ * 用 Markdown 解析器提取链接目标与一级标题。
+ * 代码块、行内代码和 HTML 注释中的内容不会成为链接/标题；引用式链接和图片会被解析。
+ */
+function analyzeMarkdown(text) {
+  const tokens = markdown.parse(text, {});
+  const linkTargets = [];
+  let hasH1 = false;
+
+  for (const token of tokens) {
+    if (token.type === 'heading_open' && token.tag === 'h1') hasH1 = true;
+    if (token.type !== 'inline' || !token.children) continue;
+    for (const child of token.children) {
+      let target = null;
+      if (child.type === 'link_open') target = child.attrGet('href');
+      else if (child.type === 'image') target = child.attrGet('src');
+      if (typeof target === 'string' && target.trim()) linkTargets.push(target);
     }
   }
-  return kept.join('\n').replace(/`[^`\n]*`/g, '');
+
+  return { hasH1, linkTargets };
 }
 
-/** 校验 Markdown 中的相对链接：目标必须存在，且不能越出 skill 目录。 */
-function checkLinks(filePath, dir, dirName, markdown) {
+/** 校验 Markdown 中的链接：目标必须存在、是文件，且不能越出 skill 目录。 */
+function checkLinks(filePath, dir, dirName, linkTargets) {
   const label = relative(dir, filePath) || basename(filePath);
-  const realDir = realpathSync(dir);
+  const baseDir = dirname(filePath);
+  const realDir = realpathSync.native(dir);
   const seen = new Set();
-  for (const match of stripFences(markdown).matchAll(LINK)) {
-    let target = match[1].trim().replace(/^<|>$/g, '');
-    if (!target || target.startsWith('#') || URI_SCHEME.test(target)) continue;
-    target = target.split('#')[0].split('?')[0];
+
+  for (const rawTarget of linkTargets) {
+    const trimmed = rawTarget.trim();
+    if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('?') || trimmed.startsWith('//')) continue;
+    const target = trimmed.split('#')[0].split('?')[0];
     if (!target || seen.has(target)) continue;
     seen.add(target);
+
+    if (DRIVE_PATH.test(target)) {
+      fail(`${dirName}: ${label} 链接不能使用绝对路径：${target}`);
+      continue;
+    }
+    if (URI_SCHEME.test(target)) continue;
 
     let decoded = target;
     try {
@@ -116,19 +191,37 @@ function checkLinks(filePath, dir, dirName, markdown) {
       // 保留原样，按字面路径检查
     }
 
-    const resolved = resolve(dirname(filePath), decoded);
+    const resolved = resolve(baseDir, decoded);
     if (escapesRoot(dir, resolved)) {
       fail(`${dirName}: ${label} 链接越出 skill 目录：${target}`);
-    } else if (!existsSync(resolved)) {
+      continue;
+    }
+
+    // 不要先做词法归约：`link/../file` 中的 `..` 要在符号链接之后由 OS 解析。
+    const rawPath = `${baseDir}${sep}${decoded.split('/').join(sep)}`;
+    if (!existsSync(rawPath)) {
       fail(`${dirName}: ${label} 链接目标不存在：${target}`);
-    } else {
-      try {
-        if (escapesRoot(realDir, realpathSync(resolved))) {
-          fail(`${dirName}: ${label} 链接经符号链接越出 skill 目录：${target}`);
-        }
-      } catch (error) {
-        fail(`${dirName}: ${label} 链接无法解析：${target}（${error.message}）`);
+      continue;
+    }
+
+    let realPath;
+    try {
+      realPath = realpathSync.native(rawPath);
+    } catch (error) {
+      fail(`${dirName}: ${label} 链接无法解析：${target}（${error.message}）`);
+      continue;
+    }
+    if (escapesRoot(realDir, realPath)) {
+      fail(`${dirName}: ${label} 链接经符号链接越出 skill 目录：${target}`);
+      continue;
+    }
+
+    try {
+      if (!statSync(realPath).isFile()) {
+        fail(`${dirName}: ${label} 链接目标不是文件：${target}`);
       }
+    } catch (error) {
+      fail(`${dirName}: ${label} 链接无法读取：${target}（${error.message}）`);
     }
   }
 }
@@ -143,7 +236,27 @@ function checkSkill(dir, skillPath) {
     return false;
   }
 
-  const fm = parseFrontmatter(readFileSync(skillPath, 'utf8'));
+  let skillStats;
+  try {
+    skillStats = statSync(skillPath);
+  } catch (error) {
+    fail(`${dirName}: 无法读取 SKILL.md：${error.message}`);
+    return false;
+  }
+  if (!skillStats.isFile()) {
+    fail(`${dirName}: SKILL.md 必须是文件`);
+    return false;
+  }
+
+  let skillText;
+  try {
+    skillText = readFileSync(skillPath, 'utf8');
+  } catch (error) {
+    fail(`${dirName}: 无法读取 SKILL.md：${error.message}`);
+    return false;
+  }
+
+  const fm = parseFrontmatter(skillText);
   if (fm.error) {
     fail(`${dirName}: ${fm.error}`);
     return false;
@@ -198,11 +311,12 @@ function checkSkill(dir, skillPath) {
     }
   }
 
-  if (!/^# /m.test(fm.body)) {
+  const skillMarkdown = analyzeMarkdown(fm.body);
+  if (!skillMarkdown.hasH1) {
     fail(`${dirName}: SKILL.md 缺少一级标题`);
   }
 
-  const bodyLines = fm.body.split(/\r?\n/).length;
+  const bodyLines = fm.body.replace(/\r?\n$/, '').split(/\r?\n/).length;
   const bodyChars = charLen(fm.body);
   if (bodyLines > MAX_BODY_LINES) {
     fail(`${dirName}: SKILL.md 正文超过 ${MAX_BODY_LINES} 行（${bodyLines}）`);
@@ -211,15 +325,27 @@ function checkSkill(dir, skillPath) {
     fail(`${dirName}: SKILL.md 正文超过 ${MAX_BODY_CHARS} 个字符（${bodyChars}）`);
   }
 
-  for (const file of walkFiles(dir)) {
+  for (const file of walkSkillFiles(dir, dirName)) {
     const rel = relative(dir, file);
-    if (basename(file) === 'SKILL.md' && resolve(file) !== resolve(skillPath)) {
+    const isSkillFile = resolve(file) === resolve(skillPath);
+    if (basename(file) === 'SKILL.md' && !isSkillFile) {
       fail(`${dirName}: 不允许嵌套 SKILL.md：${rel}`);
       continue;
     }
     if (!file.endsWith('.md')) continue;
-    const markdown = resolve(file) === resolve(skillPath) ? fm.body : readFileSync(file, 'utf8');
-    checkLinks(file, dir, dirName, markdown);
+
+    let analysis = skillMarkdown;
+    if (!isSkillFile) {
+      let text;
+      try {
+        text = readFileSync(file, 'utf8');
+      } catch (error) {
+        fail(`${dirName}: 无法读取 ${rel}：${error.message}`);
+        continue;
+      }
+      analysis = analyzeMarkdown(text);
+    }
+    checkLinks(file, dir, dirName, analysis.linkTargets);
   }
 
   const ok = failures.length === before;

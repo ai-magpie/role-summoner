@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -26,6 +26,13 @@ function writeSkill(skillsRoot, dirName, { name = dirName, description = '当用
   const dir = join(skillsRoot, dirName);
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, 'SKILL.md'), `---\nname: ${name}\ndescription: ${description}\n---\n\n# Test Skill\n`);
+}
+
+function writeSkillFile(skillsRoot, dirName, body, fields = '') {
+  const dir = join(skillsRoot, dirName);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, 'SKILL.md'), `---\nname: ${dirName}\ndescription: 测试。\n${fields}---\n${body}`);
+  return dir;
 }
 
 test('validate-skills: 当前仓库技能全部通过', () => {
@@ -416,4 +423,240 @@ test('validate-skills: license 不是字符串时失败', () =>
     const result = run(VALIDATE_SKILLS, [skillsRoot]);
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /license 设置时必须是非空字符串/);
+  }));
+
+test('validate-skills: 无参数时默认校验仓库 skills/ 目录', () => {
+  const result = run(VALIDATE_SKILLS);
+  assert.equal(result.status, 0, result.stderr || result.stdout);
+  assert.match(result.stdout, /role-summoner/);
+});
+
+test('validate-skills: 无参数且 skills/ 缺失时退出码非零', () =>
+  withTemp((dir) => {
+    mkdirSync(join(dir, 'scripts'));
+    copyFileSync(VALIDATE_SKILLS, join(dir, 'scripts', 'validate-skills.mjs'));
+    symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'dir');
+
+    const result = spawnSync(process.execPath, ['scripts/validate-skills.mjs'], {
+      cwd: dir,
+      encoding: 'utf8',
+    });
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /skills 目录不存在/);
+  }));
+
+test('validate-skills: 经符号链接与 .. 的路径越界失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    const skillDir = writeSkillFile(
+      skillsRoot,
+      'demo-skill',
+      '\n# Test Skill\n\n[指南](references/link/../guide.md)\n',
+    );
+    mkdirSync(join(skillDir, 'references'), { recursive: true });
+    writeFileSync(join(skillDir, 'references', 'guide.md'), '# Inside\n');
+    mkdirSync(join(dir, 'outside', 'sub'), { recursive: true });
+    writeFileSync(join(dir, 'outside', 'guide.md'), '# Outside\n');
+    symlinkSync(join(dir, 'outside', 'sub'), join(skillDir, 'references', 'link'), 'dir');
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /链接经符号链接越出 skill 目录/);
+  }));
+
+test('validate-skills: 符号链接的 SKILL.md 越出 skill 目录失败', () =>
+  withTemp((dir) => {
+    const skillDir = join(dir, 'skills', 'demo-skill');
+    mkdirSync(skillDir, { recursive: true });
+    writeFileSync(
+      join(dir, 'real-skill.md'),
+      '---\nname: demo-skill\ndescription: 测试。\n---\n\n# Test Skill\n\n[x](missing.md)\n',
+    );
+    symlinkSync(join(dir, 'real-skill.md'), join(skillDir, 'SKILL.md'));
+
+    const result = run(VALIDATE_SKILLS, [join(dir, 'skills')]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /符号链接越出 skill 目录/);
+  }));
+
+test('validate-skills: 围栏代码块里的 # 不算一级标题', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', '\n```md\n# fake\n```\n');
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /缺少一级标题/);
+  }));
+
+test('validate-skills: 缩进 ATX 与 Setext 一级标题通过', () => {
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', '\n   # Real H1\n');
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', '\nReal H1\n========\n');
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+});
+
+test('validate-skills: 引用式链接断链失败，有效引用链接通过', () => {
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', '\n# Test Skill\n\n[指南][guide]\n\n[guide]: references/missing.md\n');
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /链接目标不存在/);
+  });
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    const skillDir = writeSkillFile(
+      skillsRoot,
+      'demo-skill',
+      '\n# Test Skill\n\n[指南][guide]\n\n[guide]: references/guide.md\n',
+    );
+    mkdirSync(join(skillDir, 'references'), { recursive: true });
+    writeFileSync(join(skillDir, 'references', 'guide.md'), '# Guide\n');
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+});
+
+test('validate-skills: 链接目标是目录时失败', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    const skillDir = writeSkillFile(skillsRoot, 'demo-skill', '\n# Test Skill\n\n[references](references)\n');
+    mkdirSync(join(skillDir, 'references'), { recursive: true });
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /链接目标不是文件/);
+  }));
+
+test('validate-skills: 含括号与尖括号空格的合法链接通过', () =>
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    const skillDir = writeSkillFile(
+      skillsRoot,
+      'demo-skill',
+      '\n# Test Skill\n\n[paren](references/a(1).md) and [space](<references/my guide.md>)\n',
+    );
+    mkdirSync(join(skillDir, 'references'), { recursive: true });
+    writeFileSync(join(skillDir, 'references', 'a(1).md'), '# Paren\n');
+    writeFileSync(join(skillDir, 'references', 'my guide.md'), '# Space\n');
+
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  }));
+
+test('validate-skills: 缩进代码块不会隐藏真实断链，引用块围栏内链接不检查', () => {
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', '\n# Test Skill\n\n    ```js\n\n[broken](missing.md)\n\n    ```\n');
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /链接目标不存在/);
+  });
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', '\n# Test Skill\n\n> ```md\n> [example](not-a-link.md)\n> ```\n');
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+});
+
+test('validate-skills: 协议相对 URL 放行，Windows 盘符绝对路径失败', () => {
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', '\n# Test Skill\n\n[external](//example.com/doc.md)\n');
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', '\n# Test Skill\n\n[drive](C:/Users/me/outside.md)\n');
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /链接不能使用绝对路径/);
+  });
+});
+
+test('validate-skills: 正文 500 行通过，501 行失败', () => {
+  const body = (lineCount) => {
+    const lines = ['', '# Test Skill'];
+    while (lines.length < lineCount) lines.push(`- 行 ${lines.length}`);
+    return `${lines.join('\n')}\n`;
+  };
+
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', body(500));
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', body(501));
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /超过 500 行/);
+  });
+});
+
+test('validate-skills: 正文 12000 字符通过，12001 字符失败', () => {
+  const body = (totalChars) => {
+    const prefix = '\n# Test Skill\n\n';
+    return `${prefix}${'a'.repeat(totalChars - [...prefix].length - 1)}\n`;
+  };
+
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', body(12000));
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.equal(result.status, 0, result.stderr || result.stdout);
+  });
+  withTemp((dir) => {
+    const skillsRoot = join(dir, 'skills');
+    writeSkillFile(skillsRoot, 'demo-skill', body(12001));
+    const result = run(VALIDATE_SKILLS, [skillsRoot]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /超过 12000 个字符/);
+  });
+});
+
+test('validate-skills: 可选 frontmatter 的空值与类型错误', () => {
+  const cases = [
+    ['metadata: [one, two]\n', /metadata 必须是映射/],
+    ['metadata: text\n', /metadata 必须是映射/],
+    ['allowed-tools: ""\n', /allowed-tools 设置时必须是非空字符串/],
+    ['allowed-tools: [Read]\n', /allowed-tools 设置时必须是非空字符串/],
+    ['compatibility: ""\n', /compatibility 设置时必须是非空字符串/],
+    ['compatibility: [node]\n', /compatibility 设置时必须是非空字符串/],
+    ['license: ""\n', /license 设置时必须是非空字符串/],
+  ];
+
+  for (const [fields, pattern] of cases) {
+    withTemp((dir) => {
+      const skillsRoot = join(dir, 'skills');
+      writeSkillFile(skillsRoot, 'demo-skill', '\n# Test Skill\n', fields);
+      const result = run(VALIDATE_SKILLS, [skillsRoot]);
+      assert.notEqual(result.status, 0, fields);
+      assert.match(result.stderr, pattern);
+    });
+  }
+});
+
+test('validate-skills: SKILL.md 不是普通文件时给出受控失败', () =>
+  withTemp((dir) => {
+    const skillDir = join(dir, 'skills', 'demo-skill');
+    mkdirSync(join(skillDir, 'SKILL.md'), { recursive: true });
+
+    const result = run(VALIDATE_SKILLS, [join(dir, 'skills')]);
+    assert.notEqual(result.status, 0);
+    assert.match(result.stderr, /SKILL\.md 必须是文件/);
+    assert.doesNotMatch(result.stderr, /EISDIR/);
   }));
