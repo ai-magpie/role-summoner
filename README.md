@@ -33,7 +33,7 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓
 ├── docs/                      # skill 开发与维护规范
 │   ├── skill-authoring.md     # skill 开发规范
 │   └── maintenance.md         # 仓库维护规范
-├── .github/                   # CI、issue 与 PR 模板
+├── .github/                   # CI、issue / PR 模板与安全策略
 ├── scripts/                   # 仓库级校验工具
 ├── tests/                     # 校验器测试与行为评测场景
 ├── AGENTS.md                  # 给 coding agent 的仓库说明
@@ -51,7 +51,7 @@ role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓
 - [AGENTS.md](AGENTS.md)：给 coding agent 的仓库说明；[CLAUDE.md](CLAUDE.md) 是给 Claude Code 的入口。
 - [docs/skill-authoring.md](docs/skill-authoring.md)：skill 的职责边界、命名与 description、目录、写法、校验与评测。
 - [docs/maintenance.md](docs/maintenance.md)：定期维护检查的只读原则、报告格式与执行方式。
-- [SECURITY.md](SECURITY.md)：漏洞私下上报。issue 模板在 `.github/ISSUE_TEMPLATE/`，PR 模板在 `.github/pull_request_template.md`。
+- [SECURITY.md](.github/SECURITY.md)：漏洞私下上报。issue 模板在 `.github/ISSUE_TEMPLATE/`，PR 模板在 `.github/pull_request_template.md`。
 
 `skills/<name>/` 是 skill 的唯一内容源；根目录放共享校验、配置和文档。新增 skill 或改共享基础设施前，先说明原因并同步测试。
 
