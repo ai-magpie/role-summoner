@@ -2,7 +2,28 @@
 
 角色召唤师（role-summoner）是一个 Agent Skill：按任务现场编译并召唤有边界、可验收的专用角色 agent，支持单角色与角色组协同，不依赖预设角色库；适用于 Claude Code、Codex、DSH 等兼容 SKILL.md 的宿主。
 
-本仓库保存这个 skill、它的开发规范、维护工具、行为评测和可选参考库。每个 skill 是一个自包含目录，入口是 `SKILL.md`；`README.md` 给人看，所有 skill 放在 `skills/` 下。
+**按你的情况开始：**
+
+- 第一次使用：先看[安装与验证](docs/install.md)，再看[使用角色召唤师](docs/using-role-summoner.md)。
+- 已经装好：直接看[使用角色召唤师](docs/using-role-summoner.md)。
+- 想新增或修改 skill：看 [Skill 开发规范](docs/skill-authoring.md)。
+- 负责维护仓库：看[维护规范](docs/maintenance.md)和[行为评测](tests/scenarios.md)。
+- 想了解项目定位：看[项目定位](docs/positioning.md)。
+
+## 快速开始
+
+`role-summoner` 以目录式 skill 分发，入口是 `skills/role-summoner/SKILL.md`。在 Claude Code 做用户级安装：
+
+```bash
+npx skills add ai-magpie/role-summoner --list
+npx skills add ai-magpie/role-summoner --skill role-summoner -a claude-code -g -y
+```
+
+Codex 或 DSH 读取共享的 `.agents/skills/` 时，把 `claude-code` 换成 `codex`；去掉 `-g`（或使用 `-p`）就是项目级安装。装好后新开一个会话，直接描述任务，例如：
+
+> 审一下这次改动能不能合并，给出 verdict、findings 和 unverified，不要修改代码。
+
+完整安装方式、其他宿主、手动安装、验证、更新与排障见[安装与验证](docs/install.md)；提示词示例和结果解读见[使用角色召唤师](docs/using-role-summoner.md)。
 
 ## 技能
 
@@ -12,153 +33,40 @@
 
 role-summoner 不依赖预设角色库：每个角色在任务现场编译。仓库根的 `presets/` 是可选参考库，不参与召唤。
 
-## 目录结构
+## 仓库结构
 
 ```text
 .
-├── skills/                    # skill 文档目录，每个子目录是一个独立 skill
-│   └── role-summoner/
-│       ├── SKILL.md           # 给 agent 的入口（必须）
-│       ├── README.md          # 给人看的说明
-│       └── references/        # 角色规格模板与场景示例（按需读取）
-├── presets/                   # 可选参考库；召唤不读取
-│   ├── README.md
-│   ├── roles.md
-│   ├── people.md
-│   ├── methods.md
-│   ├── deliverables.md
-│   ├── rubrics.md
-│   ├── patterns.md
-│   ├── domains.md
-│   ├── evidence.md
-│   └── cases.md
-├── docs/                      # skill 开发、维护与项目定位规范
-│   ├── skill-authoring.md     # skill 开发规范
-│   ├── maintenance.md         # 仓库维护规范
-│   └── positioning.md         # 项目定位与官方描述
-├── .github/                   # CI、issue / PR 模板与安全策略
-├── scripts/                   # 仓库级校验工具
-├── tests/                     # 校验器测试与行为评测场景
-├── AGENTS.md                  # 给 coding agent 的仓库说明
-└── CLAUDE.md                  # Claude Code 的入口，指向 AGENTS.md
+├── skills/role-summoner/       # 可独立安装的 skill
+│   ├── SKILL.md                # agent 入口（必须）
+│   ├── README.md               # 给人看的说明
+│   └── references/             # 角色规格与场景示例（按需读取）
+├── docs/
+│   ├── install.md              # 安装、验证、更新与排障
+│   ├── using-role-summoner.md  # 从第一次请求到常见任务
+│   ├── skill-authoring.md      # skill 编写与评测规范
+│   ├── maintenance.md          # 定期维护检查
+│   └── positioning.md          # 项目定位与官方描述
+├── presets/                    # 可选参考库；召唤不读取
+├── scripts/                    # 仓库级校验工具
+├── tests/                      # 校验器测试与人工行为评测场景
+├── .github/                    # CI、issue / PR 模板与安全策略
+├── AGENTS.md                   # 给 coding agent 的仓库说明
+├── CLAUDE.md                   # Claude Code 的入口，指向 AGENTS.md
+└── package.json                # 开发依赖与脚本
 ```
 
-- 目录名必须与 `SKILL.md` frontmatter 的 `name` 一致。
+- 每个 skill 是 `skills/<name>/` 下的自包含目录，目录名必须与 `SKILL.md` frontmatter 的 `name` 一致。
 - `SKILL.md` 是唯一必须的 skill 入口；`README.md`、`scripts/`、`references/`、`assets/` 按需添加。
 - 规范依据：[Agent Skills specification](https://agentskills.io/specification)。
-
-## 项目规范
-
-仓库级约定单独成文，改仓库前先读：
-
-- [AGENTS.md](AGENTS.md)：给 coding agent 的仓库说明；[CLAUDE.md](CLAUDE.md) 是给 Claude Code 的入口。
-- [docs/skill-authoring.md](docs/skill-authoring.md)：skill 的职责边界、命名与 description、目录、写法、校验与评测。
-- [docs/maintenance.md](docs/maintenance.md)：定期维护检查的只读原则、报告格式与执行方式。
-- [docs/positioning.md](docs/positioning.md)：项目定位、正式描述与短描述；改对外描述前先读这里。
-- [SECURITY.md](.github/SECURITY.md)：漏洞私下上报。issue 模板在 `.github/ISSUE_TEMPLATE/`，PR 模板在 `.github/pull_request_template.md`。
-
-`skills/<name>/` 是 skill 的唯一内容源；根目录放共享校验、配置和文档。新增 skill 或改共享基础设施前，先说明原因并同步测试。
-
-## 安装
-
-本仓库以目录式 skill 分发：真正带 `SKILL.md` 的是 `skills/<name>/`。安装时把 `skills/role-summoner/` 链接到宿主的技能目录；不要把仓库根当作 skill 目录（它下面没有 `SKILL.md`）。仓库本身不提交 `.agents` 或 `.claude` 入口，按下面的命令在用户级或目标项目级创建软链。
-
-先克隆仓库：
-
-```bash
-git clone https://github.com/ai-magpie/role-summoner.git ~/ai-magpie/role-summoner
-```
-
-### 读取 `.agents` 的宿主
-
-DSH、当前 Codex、Cursor、GitHub Copilot CLI、Gemini CLI、OpenCode 等宿主读取 `.agents/skills/`。DSH 还支持 `.dsh/skills/`，当前 Codex 仍保留旧的 `.codex/skills/` 路径；本仓库统一推荐 `.agents`，不另建 `.dsh` 或 `.codex`。
-
-用户级（所有项目可用）：
-
-```bash
-mkdir -p ~/.agents/skills
-ln -s ~/ai-magpie/role-summoner/skills/role-summoner ~/.agents/skills/role-summoner
-```
-
-项目级（在目标项目根目录执行）：
-
-```bash
-mkdir -p .agents/skills
-ln -s "$HOME/ai-magpie/role-summoner/skills/role-summoner" .agents/skills/role-summoner
-```
-
-Amp 的个人级目录是 `~/.config/agents/skills/`，项目级同样使用 `.agents/skills/`；其他宿主的用户级原生路径见下表。
-
-### Claude Code
-
-Claude Code 当前不读取 `.agents/skills/`，需要单独安装到 `.claude/skills/`。
-
-用户级：
-
-```bash
-mkdir -p ~/.claude/skills
-ln -s ~/ai-magpie/role-summoner/skills/role-summoner ~/.claude/skills/role-summoner
-```
-
-项目级（在目标项目根目录执行）：
-
-```bash
-mkdir -p .claude/skills
-ln -s "$HOME/ai-magpie/role-summoner/skills/role-summoner" .claude/skills/role-summoner
-```
-
-如果已经建立 `.agents/skills/role-summoner`，Claude Code 的用户级入口也可以指向它：`ln -s ../../.agents/skills/role-summoner ~/.claude/skills/role-summoner`（项目级同理）。两种写法都只是指向同一份内容源的软链。
-
-### 各宿主路径
-
-| 宿主               | 用户级                                              | 项目级                                                      |
-| ------------------ | --------------------------------------------------- | ----------------------------------------------------------- |
-| DSH                | `~/.agents/skills/` 或 `~/.dsh/skills/`             | `.agents/skills/` 或 `.dsh/skills/`                         |
-| Codex              | `~/.agents/skills/`（旧版可用 `~/.codex/skills/`）  | `.agents/skills/`（旧版可用 `.codex/skills/`）              |
-| Claude Code        | `~/.claude/skills/`                                 | `.claude/skills/`                                           |
-| Cursor             | `~/.agents/skills/` 或 `~/.cursor/skills/`          | `.agents/skills/` 或 `.cursor/skills/`                      |
-| GitHub Copilot CLI | `~/.agents/skills/` 或 `~/.copilot/skills/`         | `.agents/skills/`、`.github/skills/` 或 `.claude/skills/`   |
-| Gemini CLI         | `~/.agents/skills/` 或 `~/.gemini/skills/`          | `.agents/skills/` 或 `.gemini/skills/`                      |
-| OpenCode           | `~/.agents/skills/` 或 `~/.config/opencode/skills/` | `.agents/skills/`、`.opencode/skills/` 或 `.claude/skills/` |
-| Amp                | `~/.config/agents/skills/`                          | `.agents/skills/`                                           |
-
-DSH 还会扫描技能根下的平铺 `<name>.md`，但本仓库不使用这种形式。不同宿主的具体扫描规则以各自文档为准。
-
-Windows 若 Git 未启用符号链接，直接把 `skills/role-summoner/` 复制到目标宿主的技能目录（目录名保持 `role-summoner`）。
 
 ## 参考库（可选）
 
 [presets/](presets/README.md) 提供角色、人物、方法、交付物、验收清单、任务模式、领域约束和证据来源等参考条目，只用于启发。它不参与召唤，也不是 skill 的依赖；安装 skill 不需要它。参考条目要按当前任务补齐完整 agent 规格，不要直接套用。
 
-## 新增 skill
-
-不需要生成器，直接建目录即可；也可以复制现有 skill 目录再改。
-
-```bash
-mkdir -p skills/my-skill
-```
-
-1. 创建 `skills/my-skill/SKILL.md`：frontmatter 写 `name` 和 `description`，正文写清何时使用、工作流、约束和验证方式。
-2. 推荐创建同目录的 `README.md`，补充用法、安装和验收；需要时再加 `references/`、`scripts/`、`assets/`。
-3. 在根 README 的技能表里登记。
-4. 运行 `pnpm check`；`pnpm check:skills` 会校验目录名、frontmatter、name/description 长度、一级标题、正文体量上限（500 行 / 12000 字符）、全部 Markdown 的相对链接、嵌套 `SKILL.md` 和 skills 根目录内容。
-
-一个 skill 的最小约定：
-
-```text
-skills/<name>/
-├── SKILL.md      # 必须；frontmatter 必填 name 和 description
-├── README.md     # 推荐；给人看的说明
-└── ...           # 按需添加 scripts/、references/、assets/
-```
-
-`SKILL.md` 的 frontmatter 至少包含 `name` 和 `description`；DSH 还支持 `whenToUse`、`disable-model-invocation` 等可选字段，Claude Code 也有自己的扩展字段，跨宿主分发时只依赖 `name` 和 `description` 最稳妥。`name` 用小写 kebab-case，必须与父目录名一致；`description` 是触发 skill 的主要依据，写清“做什么”和“何时使用”。
-
-完整规范见 [docs/skill-authoring.md](docs/skill-authoring.md)：职责边界、按需资源、写法、自包含、校验与评测。
-
 ## 开发
 
-需要 Node.js >= 24 和 pnpm（CI 覆盖 Node 24 与 26）。
+需要 Node.js >= 24 和 pnpm（CI 覆盖 Node 24 与 26）。只使用已安装的 skill 不需要这些。
 
 ```bash
 pnpm install
@@ -172,6 +80,8 @@ pnpm test   # 校验器回归测试
 ```bash
 pnpm check:skills   # skills/*/SKILL.md 结构与命名
 ```
+
+新增或修改 skill 看 [Skill 开发规范](docs/skill-authoring.md)；仓库级约定见 [AGENTS.md](AGENTS.md) 与 [CLAUDE.md](CLAUDE.md)。项目规范文档在 [docs/](docs/)，安全漏洞请按 [SECURITY.md](.github/SECURITY.md) 私下上报。
 
 ## 分支与合并
 
