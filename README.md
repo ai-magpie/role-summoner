@@ -171,11 +171,13 @@ pnpm check:skills   # skills/*/SKILL.md 结构与命名
 
 ## 分支与合并
 
-`main` 受仓库规则集 `main-protection` 保护：不能直接 push、强推或删除，改动必须走 PR，且以下检查通过后才能合并（0 人审批，可自行合并）：
+`main` 受仓库规则集 `main-protection` 保护（作用于默认分支）：不能直接 push、强推或删除，改动必须走 PR，且以下检查通过后才能合并（0 人审批，可自行合并）：
 
 - `技能结构与格式 (Node 24)`
 - `技能结构与格式 (Node 26)`
 - `提交信息`
+
+合并前 PR 分支必须与 `main` 保持最新，且全部 review 对话已解决（仓库启用了 Update branch）。仓库只允许 squash 合并；规则集没有 bypass actor，管理员也必须走 PR，紧急修复同样如此。
 
 ```bash
 git switch -c feat/your-change
@@ -189,7 +191,6 @@ git switch main && git pull
 ```
 
 - 检查来自 `.github/workflows/validate.yml`；改工作流名或作业名时要同步规则集，否则 PR 永远等不到这个检查。
-- 规则集没有 bypass actor，管理员也必须走 PR；紧急修复同样如此。
 
 ## 行为评测
 
