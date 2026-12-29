@@ -1,0 +1,43 @@
+name: 问题反馈
+description: 报告 skill、校验脚本、文档或安装流程中的问题。
+title: '[Bug]: '
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈。提交前请删除密钥、私人数据和访问令牌。
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: 发生了什么？
+      description: 描述实际行为和期望行为。
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 如何复现？
+      description: 给出命令、使用的 prompt 或 skill，以及相关文件。
+      placeholder: |
+        1. 运行 ...
+        2. 使用 skill ...
+        3. 观察到 ...
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: 相关输出或日志
+      description: 粘贴命令和输出；提交前删除敏感信息。
+      render: shell
+    validations:
+      required: false
+  - type: input
+    id: environment
+    attributes:
+      label: 环境
+      description: 宿主 agent 及其版本、操作系统、Node.js 版本。
+    validations:
+      required: false

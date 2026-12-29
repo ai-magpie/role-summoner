@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -114,4 +114,31 @@ test('package.json lint 的每个子命令都在 CI 中执行', () => {
   for (const command of commands) {
     assert.match(workflow, new RegExp(`run:\\s*pnpm\\s+${command}\\b`), `CI 缺少 lint 子命令：pnpm ${command}`);
   }
+});
+
+test('package.json 的 check 脚本聚合 lint 与测试', () => {
+  const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(pkg.scripts.check, 'pnpm lint && pnpm test');
+  assert.match(readFileSync(join(ROOT, 'AGENTS.md'), 'utf8'), /pnpm check/);
+  assert.match(readFileSync(join(ROOT, 'docs', 'skill-authoring.md'), 'utf8'), /pnpm check/);
+});
+
+test('仓库规范入口齐全且彼此可达', () => {
+  for (const path of [
+    'AGENTS.md',
+    'CLAUDE.md',
+    'docs/skill-authoring.md',
+    'docs/maintenance.md',
+    '.github/ISSUE_TEMPLATE/bug_report.yml',
+    '.github/ISSUE_TEMPLATE/feature_request.yml',
+    '.github/ISSUE_TEMPLATE/config.yml',
+  ]) {
+    assert.ok(existsSync(join(ROOT, path)), `缺少规范入口文件：${path}`);
+  }
+
+  assert.match(readFileSync(join(ROOT, 'AGENTS.md'), 'utf8'), /docs\/skill-authoring\.md/);
+  assert.match(readFileSync(join(ROOT, 'AGENTS.md'), 'utf8'), /docs\/maintenance\.md/);
+  assert.match(readFileSync(join(ROOT, 'CLAUDE.md'), 'utf8'), /AGENTS\.md/);
+  assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /docs\/skill-authoring\.md/);
+  assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /docs\/maintenance\.md/);
 });
