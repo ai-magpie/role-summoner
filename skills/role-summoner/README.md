@@ -16,15 +16,19 @@
 
 ## 安装
 
-推荐用 `skills` CLI 安装到 Claude Code：
+Claude Code 用户级，复制并运行：
 
 ```bash
 npx skills add ai-magpie/role-summoner --skill role-summoner -a claude-code -g -y
 ```
 
-Codex 或 DSH 使用 `-a codex`；去掉 `-g` 是项目级安装。也可以克隆仓库后，把 `skills/role-summoner/` 整个目录软链或复制到宿主的技能目录；**不要把仓库根当作 skill 目录**：`SKILL.md` 不在仓库根。
+Codex 或 DSH（共享 `.agents/skills/`）用户级，复制并运行：
 
-完整的安装、验证、更新与排障见项目根 `docs/install.md`；更多提示词示例和结果解读见 `docs/using-role-summoner.md`。
+```bash
+npx skills add ai-magpie/role-summoner --skill role-summoner -a codex -g -y
+```
+
+项目级安装、其他宿主、手动安装、验证、更新与排障见项目根 `docs/install.md`；更多提示词示例和结果解读见 `docs/using-role-summoner.md`。也可以克隆仓库后，把 `skills/role-summoner/` 整个目录软链或复制到宿主的技能目录；**不要把仓库根当作 skill 目录**：`SKILL.md` 不在仓库根。
 
 ## 用法
 

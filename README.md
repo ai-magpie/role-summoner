@@ -12,18 +12,25 @@
 
 ## 快速开始
 
-`role-summoner` 以目录式 skill 分发，入口是 `skills/role-summoner/SKILL.md`。在 Claude Code 做用户级安装：
+`role-summoner` 以目录式 skill 分发，入口是 `skills/role-summoner/SKILL.md`。复制下面任意一段完整命令即可安装（均为用户级，所有项目可用）。
+
+**Claude Code**
 
 ```bash
-npx skills add ai-magpie/role-summoner --list
 npx skills add ai-magpie/role-summoner --skill role-summoner -a claude-code -g -y
 ```
 
-Codex 或 DSH 读取共享的 `.agents/skills/` 时，把 `claude-code` 换成 `codex`；去掉 `-g`（或使用 `-p`）就是项目级安装。装好后新开一个会话，直接描述任务，例如：
+**Codex 或 DSH（共享 `.agents/skills/`）**
+
+```bash
+npx skills add ai-magpie/role-summoner --skill role-summoner -a codex -g -y
+```
+
+项目级安装、其他宿主、手动安装、验证、更新与排障见[安装与验证](docs/install.md)。装好后新开一个会话，直接描述任务，例如：
 
 > 审一下这次改动能不能合并，给出 verdict、findings 和 unverified，不要修改代码。
 
-完整安装方式、其他宿主、手动安装、验证、更新与排障见[安装与验证](docs/install.md)；提示词示例和结果解读见[使用角色召唤师](docs/using-role-summoner.md)。
+提示词示例和结果解读见[使用角色召唤师](docs/using-role-summoner.md)。
 
 ## 技能
 
