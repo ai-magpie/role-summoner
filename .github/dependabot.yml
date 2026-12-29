@@ -47,6 +47,8 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: 'lint-staged'
         update-types: ['version-update:semver-major']
+      - dependency-name: 'markdown-it'
+        update-types: ['version-update:semver-major']
       - dependency-name: 'markdownlint-cli2'
         update-types: ['version-update:semver-major']
       - dependency-name: 'prettier'

@@ -6,6 +6,7 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import * as prettier from 'prettier';
+import { parse as parseYaml } from 'yaml';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const MARKDOWNLINT_PKG = join(ROOT, 'node_modules', 'markdownlint-cli2');
@@ -105,15 +106,28 @@ test('.nvmrc 的 Node 主版本满足 engines 且出现在 CI 矩阵中', () => 
   assert.ok(versions.includes(major), `CI 矩阵 ${versions.join('/')} 未覆盖 .nvmrc 的 Node ${major}`);
 });
 
-test('package.json lint 的每个子命令都在 CI 中执行', () => {
+test('package.json 的校验门禁命令都在 CI validate job 中执行', () => {
   const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-  const workflow = readFileSync(join(ROOT, '.github', 'workflows', 'validate.yml'), 'utf8');
-  const commands = [...pkg.scripts.lint.matchAll(/pnpm\s+([\w:]+)/g)].map((m) => m[1]);
-  assert.ok(commands.length > 0, 'lint 脚本应包含 pnpm 子命令');
+  const workflow = parseYaml(readFileSync(join(ROOT, '.github', 'workflows', 'validate.yml'), 'utf8'));
+  const validate = workflow.jobs?.validate;
+  assert.ok(validate, 'workflow 应包含 validate job');
+  assert.equal(validate.if, undefined, 'validate job 不应被 if 条件禁用');
 
+  const commands = [
+    ...new Set([...[...pkg.scripts.lint.matchAll(/pnpm\s+([\w:]+)/g)].map((match) => match[1]), 'test']),
+  ];
+  assert.ok(commands.includes('test'), 'CI 必须运行校验器测试');
+
+  const steps = (validate.steps ?? []).filter((step) => typeof step.run === 'string');
   for (const command of commands) {
-    assert.match(workflow, new RegExp(`run:\\s*pnpm\\s+${command}\\b`), `CI 缺少 lint 子命令：pnpm ${command}`);
+    const step = steps.find((candidate) => candidate.run.trim() === `pnpm ${command}`);
+    assert.ok(step, `CI validate job 缺少命令：pnpm ${command}`);
+    assert.equal(step.if, undefined, `CI 的 pnpm ${command} 步骤不应被条件跳过`);
   }
+
+  assert.ok(workflow.on?.push?.branches?.includes('main'), 'push 触发应覆盖 main');
+  assert.ok(workflow.on?.pull_request?.branches?.includes('main'), 'pull_request 触发应覆盖 main');
+  assert.ok(Object.hasOwn(workflow.on ?? {}, 'workflow_dispatch'), '应支持手动触发校验');
 });
 
 test('package.json 的 check 脚本聚合 lint 与测试', () => {
