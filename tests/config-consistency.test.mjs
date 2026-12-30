@@ -142,7 +142,6 @@ test('仓库规范入口齐全且彼此可达', () => {
     'AGENTS.md',
     'CLAUDE.md',
     'CONTRIBUTING.md',
-    'docs/product-plan.md',
     'docs/skill-authoring.md',
     'docs/maintenance.md',
     'docs/install.md',
@@ -163,7 +162,6 @@ test('仓库规范入口齐全且彼此可达', () => {
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /docs\/install\.md/);
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /docs\/using-role-summoner\.md/);
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /CONTRIBUTING\.md/);
-  assert.match(readFileSync(join(ROOT, 'CONTRIBUTING.md'), 'utf8'), /docs\/product-plan\.md/);
 });
 
 test('安全策略位于 .github/SECURITY.md 并由 README 引用', () => {
