@@ -2,8 +2,6 @@
 
 这是修改 role-summoner 仓库的入口。想改 skill、用户文档、校验脚本、测试、工作流或依赖，或者做一次仓库维护检查，都从这里开始。只安装和使用：读 [README](README.md)，然后按[安装与验证](docs/install.md)与[使用角色召唤师](docs/using-role-summoner.md)走。
 
-产品方向、用户旅程和阶段 0–2 路线见[产品规划](docs/product-plan.md)。
-
 仓库级约定见 [AGENTS.md](AGENTS.md)，Claude Code 入口见 [CLAUDE.md](CLAUDE.md)。先知道三件事：
 
 - 产品是 `skills/role-summoner/`，必须能只复制这个目录独立使用；仓库根的 `presets/` 是可选参考库，不是 skill 的依赖。
