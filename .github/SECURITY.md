@@ -49,4 +49,4 @@ role-summoner 是一个 Agent Skill 仓库：skill 文档在 `skills/`，校验�
 
 - 构建与校验：`package.json` 的 `lint`、`test` 脚本
 - CI：`.github/workflows/validate.yml`
-- 分支保护与合并流程：`README.md` 的「分支与合并」一节
+- 分支保护与合并流程：`CONTRIBUTING.md` 的「分支、提交与合并」一节

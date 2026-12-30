@@ -141,6 +141,8 @@ test('仓库规范入口齐全且彼此可达', () => {
   for (const path of [
     'AGENTS.md',
     'CLAUDE.md',
+    'CONTRIBUTING.md',
+    'docs/product-plan.md',
     'docs/skill-authoring.md',
     'docs/maintenance.md',
     'docs/install.md',
@@ -160,6 +162,8 @@ test('仓库规范入口齐全且彼此可达', () => {
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /docs\/maintenance\.md/);
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /docs\/install\.md/);
   assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /docs\/using-role-summoner\.md/);
+  assert.match(readFileSync(join(ROOT, 'README.md'), 'utf8'), /CONTRIBUTING\.md/);
+  assert.match(readFileSync(join(ROOT, 'CONTRIBUTING.md'), 'utf8'), /docs\/product-plan\.md/);
 });
 
 test('安全策略位于 .github/SECURITY.md 并由 README 引用', () => {
@@ -181,6 +185,19 @@ test('安装指南为 Claude Code、Codex / DSH 提供完整可复制命令', ()
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
   assert.ok(readme.includes(commands[0]), 'README 应直接给出 Claude Code 的完整安装命令');
   assert.ok(readme.includes(commands[2]), 'README 应直接给出 Codex / DSH 的完整安装命令');
+});
+
+test('首次使用要在新会话中显式点名 role-summoner 的说明在各入口一致', () => {
+  for (const path of [
+    'README.md',
+    'docs/install.md',
+    'docs/using-role-summoner.md',
+    'skills/role-summoner/README.md',
+  ]) {
+    const text = readFileSync(join(ROOT, path), 'utf8');
+    assert.match(text, /显式点名/, `${path} 应说明第一次使用要显式点名 role-summoner`);
+    assert.match(text, /新开(一个)?会话|新开会话/, `${path} 应说明需要新开会话`);
+  }
 });
 
 test('项目定位文档、package.json 与 README 的描述一致', () => {

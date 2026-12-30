@@ -63,7 +63,7 @@ skills/<name>/
 - 不写机器特定的绝对路径、密钥或很快过期的环境信息。
 - 不把仓库根 `package.json` 当作 skill 的运行时依赖；需要依赖时，在 skill 目录内声明。
 - 不提交本地安装副本（`.agents/skills/`、`.claude/skills/` 等）；它们已被 `.gitignore` 忽略。
-- 安装说明在根 README；目录式 skill 的宿主路径与复制方式以那里为准。
+- 目录式 skill 的安装说明、宿主路径与复制方式以[安装指南](install.md)为准；本规范不重复维护安装矩阵。
 
 ## 校验与评测
 
